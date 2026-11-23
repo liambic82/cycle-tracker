@@ -1,5 +1,9 @@
 # Android completion and test handoff
 
+## Current development handoff — November 23, 2026
+
+**0.31.0 / code 38** adds the initial tagged-PDF structure on top of 0.30.0's export performance and 0.29.0's native recovery work. [PDF review](pdf-accessibility-2026-11-23.md) · [Phone checks](android-testing.md#0310-tagged-doctor-summary-pdfs) · [Validation record](validation.md). Local features remain ready for consolidated phone validation; actual reader/TalkBack behavior, native reliability and Play-delivered tests are separate evidence. Public policy hosting, account verification and signing recovery remain release preparation. The older dated sections below describe their original scope and build numbers.
+
 ## Browser storage — October 31, 2026
 
 **0.27.0 / build 32** completes the [verified browser migration](browser-storage-migration-2026-10-31.md) with 340 automated tests and real-browser near-limit vault round-trips. Native builds retain their existing backends. [Update and regression checks](android-testing.md#0270-browser-storage-and-native-regression). Phone validation, store asset proposals/approval and existing Play preparation remain next; no new device pass or release decision is implied.

@@ -1,5 +1,27 @@
 # Validation record
 
+## Tagged PDF structure — November 23, 2026
+
+Preview **0.31.0 / build 38** adds logical headings/paragraphs, per-page marked-content references, a parent tree, language/title preferences and artifacts for repeated page furniture. Paragraphs continue across page breaks in one logical element. [Implementation and evidence](pdf-accessibility-2026-11-23.md). Report selection, appearance, journal/envelope formats, permissions and prediction behavior are unchanged.
+
+**349 automated tests pass**, including complete bidirectional structure references and multi-page paragraphs, alongside the existing privacy/Unicode/cancellation/page-limit tests. The complete run outside the Windows sandbox passed after temporary-file restrictions affected unrelated research tests in the first attempt. TypeScript, production web/Android/iOS JavaScript exports and changed-file formatting pass. No native iOS binary or physical-phone pass is claimed.
+
+The 36-page standard and 109-page stress reports have identical extracted text and identical page renders against 0.30.0; representative pages were inspected. **PDF.js 5.6.205** verifies all logical blocks and marked lines on **147 pages** across standard, stress and filtered-content cases, including 73 paragraphs spanning pages. The old untagged files fail the verifier as expected. Default English language and title display are set; this does not establish automatic note-language detection, actual screen-reader speech behavior or full PDF/UA conformance.
+
+The final x86_64 release preview exports the fictional full-year report on the Android 16/API 36 disposable emulator in **5.659 seconds** to a complete **70,964-byte** cached file, including polling overhead. This is one functional observation, not a repeated benchmark. The native PDF passes the second-reader check; native text and all 36 page renders match the desktop export of the identical selected snapshot. Lock cancellation leaves no new PDF/delayed chooser, and startup removes the completed temporary copy. No recipient was selected. Current emulator observations are not a new controlled comparison with 0.30.0 or a physical-device speed guarantee.
+
+| Artifact                                          |      Bytes | SHA-256                                                            |
+| ------------------------------------------------- | ---------: | ------------------------------------------------------------------ |
+| `trifelle-preview-0.31.0-arm64-v8a.apk`           | 60,869,492 | `2a09ef495f5d1eed687c5a565632758f1b92de1b9c4bf40980f12b0603269eb7` |
+| `trifelle-preview-0.31.0-x86_64.apk`              | 61,429,270 | `d0646f195f59e6be9da734ce823817bd3aac400252b904be30537a0cd90c7af5` |
+| `trifelle-0.31.0-upload.aab`                      | 61,351,307 | `3ae8267521f3460698dc261ead039ba30bb116686d7f2deba478c84ef107363e` |
+| `trifelle-0.31.0-store-local-test.apk`            | 78,797,714 | `308a68b71b4830c681346ae8f1e564a6b0a202d9fe0fb279f3c7a19f74489778` |
+| `trifelle-0.31.0-upload-bundletool-universal.apk` | 78,892,287 | `10045f8a733af801e4d873bc1dda85828aed9d3d72554442f78e54debc6d4b55` |
+
+All five artifacts pass identity/version, release permission/privacy and ELF 16 KiB alignment checks. APKs pass ZIP alignment and compiled backup exclusions. Signatures match the unchanged preview/upload certificates; bundletool validates the AAB and generates the universal APK. These are local artifact checks, not Play delivery or physical 16 KiB runtime validation.
+
+The ARM64 preview was copied to the locally configured testing folder and its destination SHA-256 matches the retained build. Cloud-drive synchronization is not established. [Phone checks](android-testing.md#0310-tagged-doctor-summary-pdfs) cover actual saving/opening, TalkBack with a compatible reader, selected content and cancellation, alongside the outstanding app reliability/accessibility checks. The long report preview and broader font coverage remain follow-up work. Nothing was uploaded to Play or publicly released; this remains a development preview.
+
 ## PDF generation performance — November 4, 2026
 
 Preview **0.30.0 / build 37** reuses per-export font work and page font resources, and checks cancellation while yielding between layout/drawing chunks. Locking or leaving the report screen stops an unfinished export before sharing. Report filtering, appearance, journal/envelope formats, permissions and prediction behavior are unchanged. [Implementation and measured comparison](pdf-performance-2026-11-04.md).

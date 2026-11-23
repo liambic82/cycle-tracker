@@ -11,12 +11,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       ...config.android,
       package: preview ? 'com.liambic.cycletracker.preview' : 'com.liambic.cycletracker',
-      versionCode: 37,
+      versionCode: 38,
     },
     ios: {
       ...config.ios,
       bundleIdentifier: preview ? 'com.liambic.cycletracker.preview' : 'com.liambic.cycletracker',
-      buildNumber: '37',
+      buildNumber: '38',
     },
   };
 };

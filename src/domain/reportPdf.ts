@@ -1,6 +1,12 @@
 import { PDFDocument, degrees, drawLinesOfText, rgb, type PDFFont } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import type { DoctorReport } from './report.ts';
+import {
+  endReportPdfTag,
+  reportPdfTags,
+  type ReportPdfArtifact,
+  type ReportPdfRole,
+} from './reportPdfTags.ts';
 
 const WIDTH = 612,
   HEIGHT = 792,
@@ -16,8 +22,10 @@ export type PdfLine = {
   size: number;
   bold: boolean;
   muted?: boolean;
+  tag?: number;
+  artifact?: ReportPdfArtifact;
 };
-export type PdfLayout = { pages: PdfLine[][] };
+export type PdfLayout = { pages: PdfLine[][]; roles: ReportPdfRole[] };
 const clean = (text: string) => text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ');
 
 // Each cache belongs to one export, never to the journal/session. Bound both
@@ -93,6 +101,7 @@ function* layoutSteps(
   bold: PDFFont,
 ): Generator<void, PdfLayout> {
   const pages: PdfLine[][] = [];
+  const roles: ReportPdfRole[] = [];
   let page: PdfLine[],
     y = 0;
   const supported = new Set(regular.getCharacterSet());
@@ -111,13 +120,21 @@ function* layoutSteps(
       size: 9,
       bold: true,
       muted: true,
+      artifact: 'Header',
     });
     y -= 28;
   };
   const ensure = (height: number) => {
     if (y - height < BOTTOM) newPage();
   };
-  const write = (text: string, size = 10, strong = false, muted = false, after = 6) => {
+  const write = (
+    text: string,
+    size = 10,
+    strong = false,
+    muted = false,
+    after = 6,
+    role: ReportPdfRole = 'P',
+  ) => {
     for (const character of clean(text).replaceAll('\n', '')) {
       if (!supported.has(character.codePointAt(0)!))
         throw new Error(
@@ -125,20 +142,22 @@ function* layoutSteps(
         );
     }
     const lineHeight = size * 1.45;
-    for (const line of wrapReportText(
+    const lines = wrapReportText(
       text,
       strong ? boldMeasure : regularMeasure,
       size,
       WIDTH - 2 * MARGIN,
-    )) {
+    );
+    const tag = lines.some((line) => line.length > 0) ? roles.push(role) - 1 : undefined;
+    for (const line of lines) {
       ensure(lineHeight);
-      page!.push({ text: line, x: MARGIN, y, size, bold: strong, muted });
+      page!.push({ text: line, x: MARGIN, y, size, bold: strong, muted, tag });
       y -= lineHeight;
     }
     y -= after;
   };
   newPage();
-  write(report.sample ? 'Sample doctor summary' : 'Doctor summary', 25, true, false, 10);
+  write(report.sample ? 'Sample doctor summary' : 'Doctor summary', 25, true, false, 10, 'H1');
   write(`${report.from} to ${report.through}`, 13, true);
   write(`Prepared ${report.generatedOn} | Patient-entered records`, 9, false, true, 12);
   write(
@@ -160,7 +179,7 @@ function* layoutSteps(
       WIDTH - 2 * MARGIN,
     ).length;
     ensure(60 + explanationLines * 13.05);
-    write(section.title, 15, true, false, 5);
+    write(section.title, 15, true, false, 5, 'H2');
     write(section.explanation, 9, false, true, 10);
     if (!section.blocks.length)
       write('No selected records in this date range.', 10, false, true, 10);
@@ -172,7 +191,7 @@ function* layoutSteps(
         WIDTH - 2 * MARGIN,
       ).length;
       ensure(headingLines * 14.5 + 24);
-      write(block.heading, 10, true, false, 3);
+      write(block.heading, 10, true, false, 3, 'H3');
       for (const paragraph of block.paragraphs) {
         write(paragraph);
         yield;
@@ -183,7 +202,7 @@ function* layoutSteps(
     y -= 8;
     yield;
   }
-  return { pages };
+  return { pages, roles };
 }
 
 export function layoutReport(report: DoctorReport, regular: PDFFont, bold: PDFFont): PdfLayout {
@@ -210,7 +229,8 @@ export async function createReportPdf(
   await checkpoint(true);
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
-  pdf.setTitle('Trifelle - Doctor summary');
+  pdf.setTitle('Trifelle - Doctor summary', { showInWindowTitleBar: true });
+  pdf.setLanguage('en');
   pdf.setAuthor('');
   pdf.setSubject('Selected journal records');
   pdf.setCreator('Trifelle');
@@ -223,17 +243,20 @@ export async function createReportPdf(
     step = steps.next();
   }
   const layout = step.value;
+  const tags = reportPdfTags(pdf, layout.roles);
   const encodeRegular = textCache((text) => regular.encodeText(text));
   const encodeBold = textCache((text) => bold.encodeText(text));
   for (const [index, lines] of layout.pages.entries()) {
     await checkpoint();
     const page = pdf.addPage([WIDTH, HEIGHT]);
+    const beginTag = tags.page(page);
     // Reuse two page font resources and already-shaped strings. drawText's
     // convenience path creates another resource and reshapes every repeated line.
     const regularKey = page.node.newFontDictionary(regular.name, regular.ref);
     const boldKey = page.node.newFontDictionary(bold.name, bold.ref);
     const draw = (line: PdfLine) =>
       page.pushOperators(
+        beginTag(line.tag, line.artifact),
         ...drawLinesOfText([(line.bold ? encodeBold : encodeRegular)(line.text)], {
           x: line.x,
           y: line.y,
@@ -245,19 +268,22 @@ export async function createReportPdf(
           ySkew: degrees(0),
           lineHeight: 24,
         }),
+        endReportPdfTag(),
       );
+    page.pushOperators(beginTag(undefined));
     page.drawLine({
       start: { x: MARGIN, y: HEIGHT - MARGIN + 12 },
       end: { x: WIDTH - MARGIN, y: HEIGHT - MARGIN + 12 },
       color: PLUM,
       thickness: 2,
     });
+    page.pushOperators(endReportPdfTag());
     for (const line of lines) {
       if (line.text) draw(line);
       await checkpoint();
     }
     const footer = `${report.sample ? 'Fictional sample' : 'Private health information'} | ${report.from} to ${report.through}`;
-    draw({ text: footer, x: MARGIN, y: 34, size: 8, bold: false, muted: true });
+    draw({ text: footer, x: MARGIN, y: 34, size: 8, bold: false, muted: true, artifact: 'Footer' });
     const number = `${index + 1} / ${layout.pages.length}`;
     draw({
       text: number,
@@ -266,6 +292,7 @@ export async function createReportPdf(
       size: 8,
       bold: false,
       muted: true,
+      artifact: 'Footer',
     });
   }
   await checkpoint(true);

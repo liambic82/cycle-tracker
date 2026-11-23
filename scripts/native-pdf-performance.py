@@ -16,6 +16,7 @@ spec.loader.exec_module(q)
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--cancel', action='store_true')
+parser.add_argument('--samples', type=int, choices=[1, 3], default=3)
 args = parser.parse_args()
 q.guard()
 version = json.loads((q.ROOT / 'package.json').read_text())['version']
@@ -54,7 +55,7 @@ else:
 result = {'version': version, 'apkSha256': q.INSTALLED_SHA, 'fixture': 'attachments',
           'from': (date.fromisoformat(today) - timedelta(days=365)).isoformat(),
           'through': today, 'fileReadyObservedSeconds': [], 'bytes': []}
-for run in range(3):
+for run in range(args.samples):
     before = paths()
     start = q.tap('Export readable PDF', scroll=True)
     while time.perf_counter() - start < 120:

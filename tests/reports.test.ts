@@ -1,7 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { PDFDocument } from 'pdf-lib';
+import {
+  PDFArray,
+  PDFBool,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFNumber,
+  PDFRawStream,
+  PDFString,
+  decodePDFRawStream,
+} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { emptyEntry, emptyJournal } from '../src/domain/journal.ts';
 import {
@@ -349,4 +359,125 @@ test('excessive PDF pagination fails instead of exporting a partial report', asy
   const report = createDoctorReport(journal(), only('notes'), today);
   report.sections[0]!.blocks = [{ heading: today, paragraphs: ['\n'.repeat(10000)] }];
   await assert.rejects(createReportPdf(report, await fonts), /too long/);
+});
+
+test('tagged PDF links every content line to the ordered headings and paragraphs', async () => {
+  const report = createDoctorReport(journal(), options(), today, true);
+  const { regular, bold } = await embedded();
+  const layout = layoutReport(report, regular, bold);
+  const pdf = await PDFDocument.load(await createReportPdf(report, await fonts));
+  const name = PDFName.of;
+  const tree = pdf.catalog.lookup(name('StructTreeRoot'), PDFDict);
+  const documentRef = tree.lookup(name('K'), PDFArray).get(0);
+  const document = pdf.context.lookup(documentRef, PDFDict);
+  assert.equal(document.lookup(name('S'), PDFName).decodeText(), 'Document');
+  assert.equal(document.get(name('P')), pdf.catalog.get(name('StructTreeRoot')));
+  assert.equal(
+    pdf.catalog.lookup(name('MarkInfo'), PDFDict).lookup(name('Marked'), PDFBool).asBoolean(),
+    true,
+  );
+  assert.equal(pdf.catalog.lookup(name('Lang'), PDFString).decodeText(), 'en');
+  assert.equal(pdf.catalog.getOrCreateViewerPreferences().getDisplayDocTitle(), true);
+  const labels = pdf.catalog.lookup(name('PageLabels'), PDFDict).lookup(name('Nums'), PDFArray);
+  assert.equal(labels.lookup(0, PDFNumber).asNumber(), 0);
+  assert.equal(labels.lookup(1, PDFDict).lookup(name('S'), PDFName).decodeText(), 'D');
+  assert.equal(labels.lookup(1, PDFDict).lookup(name('St'), PDFNumber).asNumber(), 1);
+  const children = document.lookup(name('K'), PDFArray);
+  assert.equal(children.size(), layout.roles.length);
+  assert.equal(layout.roles.filter((role) => role === 'H1').length, 1);
+  const parentNumbers = tree.lookup(name('ParentTree'), PDFDict).lookup(name('Nums'), PDFArray);
+  assert.equal(tree.lookup(name('ParentTreeNextKey'), PDFNumber).asNumber(), pdf.getPageCount());
+  assert.equal(parentNumbers.size(), 2 * pdf.getPageCount());
+  const actualReferences = new Map<number, string[]>();
+  const expectedReferences = new Map<number, string[]>();
+  for (let i = 0; i < children.size(); i++) {
+    const element = children.lookup(i, PDFDict);
+    assert.equal(element.lookup(name('S'), PDFName).decodeText(), layout.roles[i]);
+    assert.equal(element.get(name('P')), documentRef);
+    const kids = element.lookup(name('K'), PDFArray);
+    assert.ok(kids.size() > 0, 'No empty structure elements');
+    actualReferences.set(
+      i,
+      kids.asArray().map((kid) => {
+        const item = pdf.context.lookup(kid, PDFDict);
+        assert.equal(item.lookup(name('Type'), PDFName).decodeText(), 'MCR');
+        return `${item.get(name('Pg'))}:${item.lookup(name('MCID'), PDFNumber).asNumber()}`;
+      }),
+    );
+  }
+  for (const [pageIndex, page] of pdf.getPages().entries()) {
+    assert.equal(page.node.lookup(name('StructParents'), PDFNumber).asNumber(), pageIndex);
+    assert.equal(page.node.lookup(name('Tabs'), PDFName).decodeText(), 'S');
+    assert.equal(parentNumbers.lookup(pageIndex * 2, PDFNumber).asNumber(), pageIndex);
+    const parents = parentNumbers.lookup(pageIndex * 2 + 1, PDFArray);
+    const lines = layout.pages[pageIndex]!.filter((line) => line.text && line.tag !== undefined);
+    assert.equal(parents.size(), lines.length);
+    for (const [mcid, line] of lines.entries()) {
+      assert.equal(parents.get(mcid), children.get(line.tag!));
+      const expected = expectedReferences.get(line.tag!) ?? [];
+      expected.push(`${page.ref}:${mcid}`);
+      expectedReferences.set(line.tag!, expected);
+    }
+    const streams = page.node
+      .lookup(name('Contents'), PDFArray)
+      .asArray()
+      .map((ref) =>
+        new TextDecoder().decode(
+          decodePDFRawStream(pdf.context.lookup(ref, PDFRawStream)).decode(),
+        ),
+      )
+      .join('\n');
+    assert.deepEqual(
+      [...streams.matchAll(/\/MCID (\d+)/g)].map((match) => Number(match[1])),
+      lines.map((_, i) => i),
+    );
+    // Header, footer, page number and decorative rule stay outside reading order.
+    const artifacts = [...streams.matchAll(/\/Artifact\s*<<([\s\S]*?)>> BDC/g)].map(
+      (match) => match[1]!,
+    );
+    assert.equal(artifacts.length, 4);
+    assert.equal(artifacts.filter((props) => props.includes('/Type /Layout')).length, 1);
+    assert.equal(artifacts.filter((props) => props.includes('/Type /Pagination')).length, 3);
+    assert.equal(artifacts.filter((props) => props.includes('/Subtype /Header')).length, 1);
+    assert.equal(artifacts.filter((props) => props.includes('/Subtype /Footer')).length, 2);
+    assert.equal([...streams.matchAll(/\bEMC\b/g)].length, lines.length + 4);
+  }
+  assert.deepEqual(actualReferences, expectedReferences);
+});
+
+test('a paragraph spanning pages stays one logical paragraph and blank spacing adds no empty tags', async () => {
+  const report = createDoctorReport(journal(), only('notes'), today);
+  report.sections[0]!.blocks = [
+    {
+      heading: 'Fictional long note',
+      paragraphs: [
+        '',
+        '\n\n',
+        'Fictional café observation with a long continuation.\n'.repeat(100),
+      ],
+    },
+  ];
+  const { regular, bold } = await embedded();
+  const layout = layoutReport(report, regular, bold);
+  const noteTags = new Set(
+    layout.pages
+      .flat()
+      .filter((line) => line.text.startsWith('Fictional café'))
+      .map((line) => line.tag),
+  );
+  assert.equal(noteTags.size, 1);
+  const noteTag = [...noteTags][0]!;
+  assert.equal(layout.roles[noteTag], 'P');
+  const pdf = await PDFDocument.load(await createReportPdf(report, await fonts));
+  const tree = pdf.catalog.lookup(PDFName.of('StructTreeRoot'), PDFDict);
+  const document = tree.lookup(PDFName.of('K'), PDFArray).lookup(0, PDFDict);
+  const paragraph = document.lookup(PDFName.of('K'), PDFArray).lookup(noteTag, PDFDict);
+  const pages = new Set(
+    paragraph
+      .lookup(PDFName.of('K'), PDFArray)
+      .asArray()
+      .map((kid) => pdf.context.lookup(kid, PDFDict).get(PDFName.of('Pg'))!.toString()),
+  );
+  assert.ok(pages.size >= 3, 'The same paragraph continues across at least three pages');
+  assert.equal(document.lookup(PDFName.of('K'), PDFArray).size(), 9);
 });

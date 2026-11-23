@@ -14,6 +14,8 @@ The [October 9 source review](docs/source-review-2026-10-09.md) incorporates all
 
 ## Current Android test build
 
+**Preview 0.31.0 / code 38** adds headings, paragraph grouping, reading order and language/title metadata to doctor-summary PDFs. Repeated page furniture stays visible but is skipped by readers that honor the tags. The 36-page standard and 109-page stress comparisons preserve text and appearance; physical screen-reader testing remains separate. [PDF structure review](docs/pdf-accessibility-2026-11-23.md) · [Focused phone checks](docs/android-testing.md#0310-tagged-doctor-summary-pdfs).
+
 **Preview 0.30.0 / code 37** speeds up doctor-summary PDF generation by reusing font work within each export. Locking or leaving the report screen cancels generation before sharing. The approved report appearance and selected content are preserved. [PDF performance and comparison](docs/pdf-performance-2026-11-04.md) · [Focused phone checks](docs/android-testing.md#0300-faster-doctor-summary-pdfs). Physical-phone timing remains separate from emulator evidence.
 
 **Preview 0.29.0 / code 36** moves Android journal encryption and integrity hashing to native background work and removes redundant saves when opening the selected date or locking a saved journal. The existing backup format and approved appearance are preserved. Four fictional journals up to 4,900 daily entries pass native save/reopen comparisons, including an attachment-heavy case. [Native performance and recovery review](docs/native-journal-performance-2026-11-02.md) · [Focused phone checks](docs/android-testing.md#0290-native-large-journal-saves-and-recovery). Emulator evidence is separate from pending physical-phone validation.

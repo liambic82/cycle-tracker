@@ -1,5 +1,16 @@
 # Android preview testing
 
+## 0.31.0 tagged doctor-summary PDFs
+
+Back up, then update the installed preview with `artifacts/android/trifelle-preview-0.31.0-arm64-v8a.apk` (**code 38**) without uninstalling or clearing storage. The verified copy is also placed in the configured testing folder.
+
+1. **Retained journal:** confirm passphrase/biometric access, older and recent entries, and saved attachments after updating. Continue the outstanding 0.29.0 recovery and 0.28.0 app-accessibility checks.
+2. **Save and open:** export a doctor summary through a chosen destination, then open the saved PDF. Check page numbers, dates, first/last records, selected sections and wrapped notes. Its visual layout should match the previous preview.
+3. **Screen reader:** in a PDF reader that supports tagged documents, enable TalkBack and try continuous reading and heading navigation. Expect the report title, section headings and individual record headings in order; paragraphs should continue across page breaks without starting over. Repeated page headers/footers should not interrupt the main content. Record the PDF reader, phone, OS and app version, and any duplicated, missing or out-of-order text. Some readers ignore tags; report that distinction rather than treating a visual opening as a screen-reader pass.
+4. **Privacy and cancellation:** new reports still start with Notes and each sexual-health field off. Confirm only selected content appears. Start a long export and promptly lock or leave the report; there should be no unexpected later share sheet. Reopen and make another export. A file already shared cannot be retracted by locking.
+
+The [review](pdf-accessibility-2026-11-23.md) records automated structure checks, PDF.js consumption and identical-render comparisons. They do not establish actual phone speech behavior or full PDF/UA conformance. The font coverage and long in-app preview are unchanged.
+
 ## 0.30.0 faster doctor-summary PDFs
 
 Back up first, then install `artifacts/android/trifelle-preview-0.30.0-arm64-v8a.apk` (**code 37**) over the current preview without uninstalling or clearing storage. The verified versioned copy is also placed in the locally configured testing folder.

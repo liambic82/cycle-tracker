@@ -1,5 +1,7 @@
 # Doctor-summary PDF performance
 
+Follow-up: [0.31.0 adds logical PDF structure](pdf-accessibility-2026-11-23.md) while preserving the page appearance and font-work reuse measured here. The November 4 evidence below describes the original untagged 0.30.0 files.
+
 Preview **0.30.0 / build 37** improves local PDF generation without changing the approved report appearance, selected-record filtering, journal format, permissions or prediction behavior.
 
 ## Implementation
