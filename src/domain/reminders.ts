@@ -2,6 +2,9 @@ import { addDays, fromDay, toDay } from './dates.ts';
 import { reminderOccurs } from './personalReminders.ts';
 import type { Journal } from './journal.ts';
 import { plannedDoses } from './medications.ts';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+import { alertOccurrences, localAlertTime, type AlertOccurrence } from './alerts.ts';
 
 // Leave room for a refresh notice and a user-requested test on both platforms.
 export const REMINDER_LIMIT = 60;
@@ -9,7 +12,12 @@ export const REMINDER_DAYS = 30;
 export const REMINDER_PREFIX = 'cycle-reminder-';
 export const TEST_REMINDER_ID = 'cycle-test-reminder';
 export type ReminderKind = 'dose' | 'refresh' | 'test';
-export type Reminder = { id: string; at: number; kind: ReminderKind };
+export type Reminder = {
+  id: string;
+  at: number;
+  kind: ReminderKind;
+  content?: { title: string; body: string };
+};
 export type ReminderPlan = { notifications: Reminder[]; count: number; refreshAt: number | null };
 
 export function reminderContent(kind: ReminderKind) {
@@ -24,13 +32,16 @@ export function reminderContent(kind: ReminderKind) {
   };
 }
 
-// Only generic timestamps leave the encrypted journal. Same-time doses share one alert.
+// Discreet by default; detailed content requires explicit opt-in. Same-time items share one alert.
 export function planReminders(journal: Journal, enabled: string[], now: Date): ReminderPlan {
   const medications = journal.medications.filter((medication) => enabled.includes(medication.id));
   const today = toDay(now);
   const end = fromDay(addDays(today, REMINDER_DAYS));
   end.setHours(0, 0, 0, 0);
   const times = new Set<number>();
+  const alertItems = alertOccurrences(journal, today).filter((item) => enabled.includes(item.id));
+  const atTime = new Map<number, AlertOccurrence[]>();
+  const sharedTimes = new Set<number>();
   // Generate one extra unique timestamp to know exactly where coverage stops.
   for (let offset = 0; offset < REMINDER_DAYS && times.size <= REMINDER_LIMIT; offset++) {
     const date = addDays(today, offset);
@@ -64,17 +75,40 @@ export function planReminders(journal: Journal, enabled: string[], now: Date): R
       local.setHours(hour!, minute!, 0, 0);
       if (local.getTime() > now.getTime()) dailyTimes.add(local.getTime());
     }
+    for (const time of dailyTimes) sharedTimes.add(time);
+    for (const item of alertItems) {
+      if (item.date !== date) continue;
+      const time = localAlertTime(item.date, item.time);
+      if (time <= now.getTime()) continue;
+      dailyTimes.add(time);
+      atTime.set(time, [...(atTime.get(time) ?? []), item]);
+    }
     for (const time of [...dailyTimes].sort((a, b) => a - b)) {
       times.add(time);
       if (times.size > REMINDER_LIMIT) break;
     }
   }
   const sorted = [...times].sort((a, b) => a - b);
-  const notifications: Reminder[] = sorted.slice(0, REMINDER_LIMIT).map((at) => ({
-    id: `${REMINDER_PREFIX}${at}`,
-    at,
-    kind: 'dose',
-  }));
+  const notifications: Reminder[] = sorted.slice(0, REMINDER_LIMIT).map((at) => {
+    const items = atTime.get(at) ?? [];
+    const item = items[0];
+    const content =
+      journal.preferences.alerts.showDetails && items.length === 1 && !sharedTimes.has(at)
+        ? { title: item!.title, body: item!.body }
+        : undefined;
+    // Changed source/wording replaces the queued notification even at the same time.
+    // Avoid plaintext anchors/titles in identifiers. These unkeyed hashes are
+    // scheduling metadata, not encryption or a confidentiality boundary.
+    const suffix = items.length
+      ? `-${bytesToHex(sha256(utf8ToBytes(JSON.stringify([items.map((i) => i.key).sort(), content])))).slice(0, 24)}`
+      : '';
+    return {
+      id: `${REMINDER_PREFIX}${at}${suffix}`,
+      at,
+      kind: 'dose',
+      ...(content ? { content } : {}),
+    };
+  });
   // Paused / PRN-only plans need no refresh alert. A later scheduled start does.
   const hasScheduledPlan = medications.some((medication) =>
     medication.plans.some(
@@ -90,7 +124,10 @@ export function planReminders(journal: Journal, enabled: string[], now: Date): R
       (plan.everyDays !== null || plan.startsOn >= today),
   );
   const refreshAt =
-    hasScheduledPlan || hasPersonalPlan
+    sorted.length > REMINDER_LIMIT ||
+    hasScheduledPlan ||
+    hasPersonalPlan ||
+    alertItems.some((item) => localAlertTime(item.date, item.time) >= end.getTime())
       ? Math.max(now.getTime() + 1000, (sorted[REMINDER_LIMIT] ?? end.getTime()) - 60000)
       : null;
   if (refreshAt !== null) {

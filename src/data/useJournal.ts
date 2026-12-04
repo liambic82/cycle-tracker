@@ -225,7 +225,7 @@ export function useJournal() {
     } catch {
       if (current.current && revision.current === change && !demoRef.current) {
         setReminderError(
-          'Reminders could not be verified. Open Medications to retry or turn them off.',
+          'Reminders could not be verified. Open Your data → Alerts to retry or turn them off.',
         );
       }
     }
@@ -267,7 +267,7 @@ export function useJournal() {
       else {
         setStatus('Not saved');
         setError(
-          'Your latest changes could not be saved. Please retry saving before changing medication reminders.',
+          'Your latest changes could not be saved. Please retry saving before changing reminders.',
         );
       }
       setReminderError(

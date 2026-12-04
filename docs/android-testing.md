@@ -1,5 +1,19 @@
 # Android preview testing
 
+## 0.32.0 Alerts
+
+Back up first, then install `artifacts/android/trifelle-preview-0.32.0-arm64-v8a.apk` (**code 39**) over the preview without uninstalling. The verified copy is placed in the configured testing folder. This version writes journal format 11; new backups need **0.32.0+**. Do not downgrade after saving.
+
+1. **Retention and navigation:** verify passphrase/biometric unlock, old entries, attachments, themes and existing medication/care opt-ins. Open **Your data → Options → Alerts**. New alert types should start off. Check scrolling, large text, keyboard, TalkBack checked states, back/cancel/Keep editing and reopening saved forms on Pixel 7 and Flip5.
+2. **Period heads-up:** review the actual starts and current pattern before opting in. With six eligible intervals, check the displayed anchor, history basis and date. Fewer intervals should say “Limited history”; a single start needs your chosen length or explicit starter assumption. No start or unsuitable history must show an unavailable reason. Configure lead days/time and the optional follow-up. Correcting starts must cancel/recalculate obsolete pending alerts without firing past notifications.
+3. **Logging check-in:** default is five days after the central expected date, including after the preparation window has passed. Check its date, Log a period, Remind me later and Dismiss, using fictional data if needed. No missing log should be described as a diagnosis. A new start must cancel the older check-in.
+4. **Fertility:** separately enable **Estimated fertile window**. It needs six reviewed, eligible intervals and must remain unavailable for sparse/unsuitable history. Confirm its calendar-estimate and non-contraception explanation. This is not confirmed ovulation or a measured peak; this test cannot validate medical accuracy.
+5. **Cycle-day plans:** add a title, notes and day 14. Day 1 is the start, so expect 13 days later. Test once/every recorded cycle, pause/edit/delete and snooze/done. A new actual period should replace the old cycle's pending occurrence. Separately test an explicit treatment start and interval; period records must not move that schedule or record a medication dose.
+6. **Delivery and privacy:** use Reminder settings and test, then a short future custom reminder. Observe delivery with the app backgrounded/closed and phone locked; tap and unlock into Alerts. Confirm generic wording by default and explicit titles only after choosing Notification privacy. Notes and medication names must never appear. Deny/revoke permission and check status; re-enable and refresh. Test reboot, battery saving and time-zone change followed by unlock. Record scheduled versus delivered times; Android force-stop can prevent alarms until reopening.
+7. **Cancellation and recovery:** turn one checkbox off, then all reminders off; confirm cancellation. Restore a fresh encrypted backup: definitions/notes remain, delivery opt-ins and detailed wording reset. Check ordinary medication reminders, dose cancellation, care notes and backup round-trip. Continue the earlier reliability/export checks.
+
+Record phone, OS, app version, actual delivery and failures separately. Browser and disposable-emulator checks do not establish a new physical-phone pass. [Implementation and evidence](alerts-method-2026-12-04.md).
+
 ## 0.31.0 tagged doctor-summary PDFs
 
 Back up, then update the installed preview with `artifacts/android/trifelle-preview-0.31.0-arm64-v8a.apk` (**code 38**) without uninstalling or clearing storage. The verified copy is also placed in the configured testing folder.

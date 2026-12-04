@@ -39,6 +39,8 @@ import { Calendar, type CalendarView, type CalendarHandle } from './src/ui/Calen
 import { DayEditor, type DayEditorHandle } from './src/ui/DayEditor';
 import { History } from './src/ui/History';
 import { DataSettings } from './src/ui/DataSettings';
+import { AlertsScreen } from './src/ui/AlertsScreen';
+import { onReminderOpen } from './src/data/reminders';
 import { UndoNotice } from './src/ui/UndoNotice';
 import { Medications } from './src/ui/Medications';
 import { CycleContext } from './src/ui/CycleContext';
@@ -83,6 +85,9 @@ function CycleApp() {
   const [learning, setLearning] = useState(false);
   const [estimating, setEstimating] = useState(false);
   const [addingPeriod, setAddingPeriod] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [requestedAlerts, setRequestedAlerts] = useState(false);
+  useEffect(() => onReminderOpen(() => setRequestedAlerts(true)), []);
   const mainScroll = useRef<ScrollView>(null);
   const editorScroll = useRef<ScrollView>(null);
   const editorBack = useRef<DayEditorHandle>(null);
@@ -109,10 +114,20 @@ function CycleApp() {
       setLearning(false);
       setEstimating(false);
       setAddingPeriod(false);
+      setAlertsOpen(false);
       setPage('calendar');
       setCalendarView('month');
     }
   }, [!!state.journal, state.recoveryError]);
+  useEffect(() => {
+    if (state.journal && !state.recoveryError && requestedAlerts && !draftAction) {
+      setEditing(false);
+      setPage('data');
+      setAlertsOpen(true);
+      setRequestedAlerts(false);
+      mainScroll.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [!!state.journal, state.recoveryError, requestedAlerts, draftAction]);
   useEffect(() => {
     if ((!learning && !estimating) || page !== 'calendar') return;
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -317,6 +332,7 @@ function CycleApp() {
                   setLearning(false);
                   setEstimating(false);
                   setAddingPeriod(false);
+                  setAlertsOpen(false);
                   setPage(id);
                   if (id === 'calendar') calendarScroll.current?.top();
                 }}
@@ -439,13 +455,14 @@ function CycleApp() {
             <Text accessibilityRole="alert" style={common.error}>
               {state.reminderError}
             </Text>
-            {page !== 'medications' && (
+            {(page !== 'data' || !alertsOpen) && (
               <Button
                 secondary
                 label="Review reminders"
                 onPress={() => {
                   setEditing(false);
-                  setPage('medications');
+                  setPage('data');
+                  setAlertsOpen(true);
                 }}
               />
             )}
@@ -467,19 +484,23 @@ function CycleApp() {
             }}
             keyboardShouldPersistTaps="handled"
           >
-            <ScreenHeading accessibilityRole="header" style={common.heading}>
-              {page === 'calendar'
-                ? addingPeriod
-                  ? 'Add period'
-                  : estimating
-                    ? 'Period estimate'
-                    : 'Cycle context'
-                : page === 'history'
-                  ? 'Your history'
-                  : page === 'medications'
-                    ? 'Medications'
-                    : 'Your data'}
-            </ScreenHeading>
+            {!(page === 'data' && alertsOpen) && (
+              <ScreenHeading accessibilityRole="header" style={common.heading}>
+                {page === 'calendar'
+                  ? addingPeriod
+                    ? 'Add period'
+                    : estimating
+                      ? 'Period estimate'
+                      : 'Cycle context'
+                  : page === 'history'
+                    ? 'Your history'
+                    : page === 'medications'
+                      ? 'Medications'
+                      : alertsOpen
+                        ? 'Alerts'
+                        : 'Your data'}
+              </ScreenHeading>
+            )}
             {undoNotice}
             {page === 'calendar' && addingPeriod ? (
               <PeriodRangeEditor
@@ -518,6 +539,11 @@ function CycleApp() {
               <History journal={journal} today={today} openDay={showDay} />
             ) : page === 'medications' ? (
               <Medications
+                openAlerts={() => {
+                  setPage('data');
+                  setAlertsOpen(true);
+                  mainScroll.current?.scrollTo({ y: 0, animated: false });
+                }}
                 reminders={{
                   state: state.reminderState,
                   available: state.remindersAvailable,
@@ -536,8 +562,48 @@ function CycleApp() {
                 saveStatus={saveStatus}
                 onViewChange={() => mainScroll.current?.scrollTo({ y: 0, animated: false })}
               />
+            ) : alertsOpen ? (
+              <AlertsScreen
+                journal={journal}
+                today={today}
+                update={state.update}
+                saveStatus={saveStatus}
+                hidden={state.obscured || state.busy}
+                reminders={{
+                  state: state.reminderState,
+                  available: state.remindersAvailable,
+                  demo: state.demo,
+                  busy: state.busy,
+                  error: state.reminderError,
+                  setEnabled: state.setMedicationReminder,
+                  refresh: state.refreshReminders,
+                  stop: state.stopReminders,
+                  test: state.testReminder,
+                }}
+                close={() => {
+                  setAlertsOpen(false);
+                  mainScroll.current?.scrollTo({ y: 0, animated: false });
+                }}
+                openPeriod={() => {
+                  setAlertsOpen(false);
+                  setPage('calendar');
+                  setEstimating(false);
+                  setLearning(false);
+                  setAddingPeriod(true);
+                  mainScroll.current?.scrollTo({ y: 0, animated: false });
+                }}
+                openMedications={() => {
+                  setAlertsOpen(false);
+                  setPage('medications');
+                  mainScroll.current?.scrollTo({ y: 0, animated: false });
+                }}
+              />
             ) : (
               <DataSettings
+                openAlerts={() => {
+                  setAlertsOpen(true);
+                  mainScroll.current?.scrollTo({ y: 0, animated: false });
+                }}
                 autoSleep={state.autoSleep}
                 checkSleep={state.checkSleep}
                 saveStatus={saveStatus}
@@ -585,6 +651,7 @@ function CycleApp() {
                   setLearning(false);
                   setEstimating(false);
                   setAddingPeriod(false);
+                  setAlertsOpen(false);
                   setPage(id);
                   if (id === 'calendar') calendarScroll.current?.top();
                 }}

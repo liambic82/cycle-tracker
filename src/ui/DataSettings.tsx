@@ -43,6 +43,7 @@ export function DataSettings({
   update,
   saveStatus,
   openDay,
+  openAlerts,
 }: {
   autoSleep: AutoSleepState;
   checkSleep: () => Promise<void>;
@@ -60,6 +61,7 @@ export function DataSettings({
   update: (transform: (journal: Journal) => Journal) => void;
   saveStatus: React.ReactNode;
   openDay: (day: Day) => void;
+  openAlerts: () => void;
 }) {
   const { colors, common, dark } = useTheme();
   const [message, setMessage] = useState('');
@@ -222,6 +224,12 @@ export function DataSettings({
     );
   return (
     <View style={{ gap: 22 }}>
+      <View style={[common.card, { gap: 12 }]}>
+        <Text accessibilityRole="header" style={common.heading}>
+          Options
+        </Text>
+        <Button secondary label="Alerts" onPress={openAlerts} />
+      </View>
       <View style={[common.card, { gap: 15 }]}>
         <ScreenHeading style={common.heading}>Earlier records</ScreenHeading>
         <Text style={common.body}>
@@ -372,7 +380,7 @@ export function DataSettings({
           backup.
         </Text>
         <Text style={common.small}>
-          New backups need preview 0.20.0 or later. Update the receiving app before restoring.
+          New backups need preview 0.32.0 or later. Update the receiving app before restoring.
           Earlier backups still open here. Encrypted backups include all sexual-health fields,
           regardless of your CSV choices, plus all medication schedules and dose records.
         </Text>

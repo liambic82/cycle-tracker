@@ -6,6 +6,7 @@ import {
   type Reminder,
 } from '../domain/reminders.ts';
 import type { Storage } from './repository.ts';
+import { ALERT_IDS } from '../domain/alerts.ts';
 
 export type ReminderPermission = 'granted' | 'denied' | 'undetermined' | 'unavailable';
 export type ReminderState = {
@@ -13,6 +14,7 @@ export type ReminderState = {
   permission: ReminderPermission;
   count: number;
   refreshAt: number | null;
+  scheduled: number[];
 };
 export interface ReminderBackend {
   available: boolean;
@@ -30,6 +32,7 @@ export const emptyReminderState = (available: boolean): ReminderState => ({
   permission: available ? 'undetermined' : 'unavailable',
   count: 0,
   refreshAt: null,
+  scheduled: [],
 });
 
 // Serializes native work: a slow schedule can never run after an off/erase/restore operation.
@@ -60,7 +63,7 @@ export class ReminderService {
         if (
           value.vault === vault &&
           Array.isArray(value.enabled) &&
-          value.enabled.length <= 200 &&
+          value.enabled.length <= 400 &&
           value.enabled.every(
             (id: unknown) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(id),
           )
@@ -77,6 +80,17 @@ export class ReminderService {
     return settings;
   }
   private async apply(journal: Journal, settings: Settings, rearm = false): Promise<ReminderState> {
+    const valid = new Set<string>([
+      ...Object.values(ALERT_IDS),
+      ...journal.preferences.alerts.cycles.map((p) => p.id),
+      ...journal.medications.map((p) => p.id),
+      ...journal.personalReminders.map((p) => p.id),
+    ]);
+    const enabled = settings.enabled.filter((id) => valid.has(id));
+    if (enabled.length !== settings.enabled.length) {
+      settings = { ...settings, enabled };
+      await this.storage.setItem(REMINDER_SETTINGS_KEY, JSON.stringify(settings));
+    }
     const permission = await this.backend.permission(false);
     const plan =
       permission === 'granted'
@@ -96,9 +110,17 @@ export class ReminderService {
     } catch {
       // Never report a partial schedule as complete. Keep opt-ins for an explicit retry.
       await this.backend.clear();
-      throw new Error('Reminders could not be refreshed. Please retry in Medications.');
+      throw new Error('Reminders could not be refreshed. Please retry in Alerts.');
     }
-    return { enabled: settings.enabled, permission, count: plan.count, refreshAt: plan.refreshAt };
+    return {
+      enabled: settings.enabled,
+      permission,
+      count: plan.count,
+      refreshAt: plan.refreshAt,
+      scheduled: plan.notifications
+        .filter((item) => item.kind !== 'refresh')
+        .map((item) => item.at),
+    };
   }
   sync(vault: string, journal: Journal, rearm = false): Promise<ReminderState> {
     if (!this.backend.available) return Promise.resolve(emptyReminderState(false));
@@ -115,7 +137,9 @@ export class ReminderService {
         throw new Error('Reminders are available in the installed mobile app.');
       if (
         !journal.medications.some((medication) => medication.id === medicationId) &&
-        !journal.personalReminders.some((plan) => plan.id === medicationId)
+        !journal.personalReminders.some((plan) => plan.id === medicationId) &&
+        !journal.preferences.alerts.cycles.some((plan) => plan.id === medicationId) &&
+        !(Object.values(ALERT_IDS) as string[]).includes(medicationId)
       ) {
         throw new Error('This reminder plan is no longer available.');
       }

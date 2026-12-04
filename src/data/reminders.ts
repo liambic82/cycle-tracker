@@ -48,7 +48,11 @@ export const reminderBackend: ReminderBackend = {
   async schedule(reminder) {
     await Notifications.scheduleNotificationAsync({
       identifier: reminder.id,
-      content: { ...reminderContent(reminder.kind), sound: 'default', data: {} },
+      content: {
+        ...(reminder.content ?? reminderContent(reminder.kind)),
+        sound: 'default',
+        data: { destination: 'alerts' },
+      },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: new Date(reminder.at),
@@ -72,3 +76,20 @@ export const reminderBackend: ReminderBackend = {
   },
 };
 export const reminders = new ReminderService(AsyncStorage, reminderBackend);
+
+export function onReminderOpen(open: () => void): () => void {
+  let active = true;
+  const receive = (response: Notifications.NotificationResponse | null) => {
+    if (!active || !response || !owned(response.notification.request.identifier)) return;
+    open();
+    void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
+  };
+  const subscription = Notifications.addNotificationResponseReceivedListener(receive);
+  void Notifications.getLastNotificationResponseAsync()
+    .then(receive)
+    .catch(() => undefined);
+  return () => {
+    active = false;
+    subscription.remove();
+  };
+}

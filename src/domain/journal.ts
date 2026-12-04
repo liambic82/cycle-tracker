@@ -13,6 +13,7 @@ import {
 import { parsePersonalReminders, type PersonalReminder } from './personalReminders.ts';
 import { parseMedicalRecords, type MedicalRecord } from './medicalRecords.ts';
 import { daysBetween, validDay, type Day } from './dates.ts';
+import { ALERT_IDS } from './alerts.ts';
 import { parseSymptomRatings, type SymptomRating } from './symptomSeverity.ts';
 import {
   describeImportedSleep,
@@ -88,7 +89,7 @@ export interface Entry {
 }
 
 export interface Journal {
-  version: 10;
+  version: 11;
   medications: Medication[];
   medicalRecords: MedicalRecord[];
   personalReminders: PersonalReminder[];
@@ -121,7 +122,7 @@ export function emptyEntry(): Entry {
 
 export function emptyJournal(today: Day): Journal {
   return {
-    version: 10,
+    version: 11,
     medications: [],
     medicalRecords: [],
     personalReminders: [],
@@ -266,7 +267,8 @@ export function parseJournal(value: unknown): Journal {
         value.version === 7 ||
         value.version === 8 ||
         value.version === 9 ||
-        value.version === 10) &&
+        value.version === 10 ||
+        value.version === 11) &&
       validDay(value.selectedDate),
   );
   // Pre-0.4 backups have no preferences. Their entries and labels stay unchanged.
@@ -346,15 +348,21 @@ export function parseJournal(value: unknown): Journal {
   const medications = value.version >= 4 ? parseMedications(value.medications) : [];
   const reminderIds = new Set(personalReminders.map((reminder) => reminder.id));
   assert(medications.every((medication) => !reminderIds.has(medication.id)));
+  const preferences = parsePreferences(value.preferences, value.version);
+  const alertIds = new Set<string>([
+    ...Object.values(ALERT_IDS),
+    ...preferences.alerts.cycles.map((p) => p.id),
+  ]);
+  assert([...medications, ...personalReminders].every((p) => !alertIds.has(p.id)));
   return {
-    version: 10,
+    version: 11,
     personalReminders,
     medicalRecords: value.version >= 8 ? parseMedicalRecords(value.medicalRecords) : [],
     medications,
     entries,
     customSymptoms: [...value.customSymptoms],
     selectedDate: value.selectedDate,
-    preferences: parsePreferences(value.preferences, value.version),
+    preferences,
   };
 }
 

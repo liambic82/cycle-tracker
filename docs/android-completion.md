@@ -1,6 +1,10 @@
 # Android completion and test handoff
 
-## Current development handoff — November 23, 2026
+## Current development handoff — December 4, 2026
+
+**0.32.0 / code 39** implements the approved Alerts screen and period, missing-log, experimental fertility and user-authored cycle-day options. Existing medication/care delivery choices use the same scheduler. New options are off by default; chosen alert settings, notes and dispositions are encrypted in format 11. [Method and limitations](alerts-method-2026-12-04.md) · [Focused phone checks](android-testing.md#0320-alerts) · [Validation](validation.md). Physical delivery, reader/TalkBack behavior and Play-distributed validation remain separate. Public policy hosting, account verification and signing recovery are still release preparation.
+
+## Previous handoff — November 23, 2026
 
 **0.31.0 / code 38** adds the initial tagged-PDF structure on top of 0.30.0's export performance and 0.29.0's native recovery work. [PDF review](pdf-accessibility-2026-11-23.md) · [Phone checks](android-testing.md#0310-tagged-doctor-summary-pdfs) · [Validation record](validation.md). Local features remain ready for consolidated phone validation; actual reader/TalkBack behavior, native reliability and Play-delivered tests are separate evidence. Public policy hosting, account verification and signing recovery remain release preparation. The older dated sections below describe their original scope and build numbers.
 

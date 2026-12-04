@@ -20,6 +20,7 @@ Your journal is encrypted on your device. There is no Trifelle online account or
 
 - Review recorded history in the calendar and charts.
 - Record your existing medication schedule and doses, with optional local reminders.
+- Choose optional period heads-up, logging check-ins, experimental fertile-window alerts and reminders on a day of your recorded cycle or chosen treatment plan. Calendar estimates are not medical advice, confirmed ovulation or contraception.
 - Keep medical notes, appointments, lab records and selected attachments together.
 - Import sleep shared with Android Health Connect by compatible source apps. Review selected nights or separately enable import from a chosen source when you unlock. Closed-app sleep syncing is not included.
 - Create a doctor summary from the dates and sections you choose. CSV, PDF and exported attachments are readable files; review their contents before sharing.

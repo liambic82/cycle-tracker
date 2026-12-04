@@ -12,6 +12,7 @@ import type { Journal } from '../domain/journal';
 import type { Day } from '../domain/dates';
 import type { ReminderControls } from './ReminderSettings';
 import { Button, Chip } from './components';
+import { AlertCheckbox } from './AlertCheckbox';
 import { useTheme } from './theme';
 export function PersonalReminders({
   journal,
@@ -96,6 +97,12 @@ export function PersonalReminders({
               </View>
               {field('Reminder title', draft.title, (title) => setDraft({ ...draft, title }), 100)}
               {field(
+                'Reminder notes · private',
+                draft.notes ?? '',
+                (notes) => setDraft({ ...draft, notes }),
+                4000,
+              )}
+              {field(
                 'Reminder start date (YYYY-MM-DD)',
                 draft.startsOn,
                 (startsOn) => setDraft({ ...draft, startsOn }),
@@ -173,6 +180,7 @@ export function PersonalReminders({
                   <Text style={common.label}>
                     {plan.title} · {plan.kind}
                   </Text>
+                  {!!plan.notes && <Text style={common.body}>{plan.notes}</Text>}
                   <Text style={common.body}>
                     {plan.startsOn}
                     {plan.endsOn ? ` through ${plan.endsOn}` : ''} · {plan.time} ·{' '}
@@ -199,14 +207,14 @@ export function PersonalReminders({
                     }
                   />
                   {!reminders.demo && reminders.available && (
-                    <Button
-                      secondary
+                    <AlertCheckbox
                       disabled={reminders.busy}
-                      label={`${reminders.state.enabled.includes(plan.id) ? 'Turn off' : 'Enable'} phone alerts: ${plan.title}`}
-                      onPress={() => {
+                      label={`Care reminder: ${plan.title}`}
+                      checked={reminders.state.enabled.includes(plan.id)}
+                      change={(enabled) => {
                         setError('');
                         void reminders
-                          .setEnabled(plan.id, !reminders.state.enabled.includes(plan.id))
+                          .setEnabled(plan.id, enabled)
                           .catch((e) =>
                             setError(e instanceof Error ? e.message : 'Could not change alerts.'),
                           );

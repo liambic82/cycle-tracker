@@ -1,6 +1,6 @@
 {
   "title": "Trifelle privacy",
-  "updated": "October 30, 2026",
+  "updated": "December 4, 2026",
   "publisher": "Plowden Digital",
   "email": "plowdendigital.apps@gmail.com",
   "intro": "Trifelle is a personal period and wellbeing journal provided by Plowden Digital. This policy explains how your information is used in the local version of Trifelle. You do not need a Trifelle online account.",
@@ -10,7 +10,7 @@
       "title": "Your journal stays on your device",
       "paragraphs": [
         "Trifelle uses the records you choose to enter to show your calendar, history, reminders and reports. These can include periods and flow, symptoms, moods, sexual-health observations, measurements and test observations, medications and doses, medical notes and attachments, appointments, sleep and a chosen background photo.",
-        "Your journal and saved background photo are encrypted locally using a key protected by your passphrase. Plowden Digital does not receive a copy of them. There is no cloud sync, advertising, analytics service or password-reset service in this version. Experimental period estimates are calculated on your device.",
+        "Your journal and saved background photo are encrypted locally using a key protected by your passphrase. Plowden Digital does not receive a copy of them. There is no cloud sync, advertising, analytics service or password-reset service in this version. Experimental period and fertile-window estimates are calculated on your device. Alert history settings, starting assumptions, custom titles and notes, cycle-day schedules and dismissed or snoozed occurrences stay in the encrypted journal and its backups.",
         "On Android, packaged release builds have no direct internet permission. Opening an external website, email app, file provider or share destination uses that other service. The browser version downloads app assets from its host and stores your encrypted journal in that browser's site storage. A host can receive ordinary connection information, including your IP address, when serving the web app or policy pages."
       ]
     },
@@ -29,7 +29,7 @@
       "title": "Biometrics, reminders and selected files",
       "paragraphs": [
         "Optional biometric unlock uses Android or iOS authentication to access a key protected by the operating system. Trifelle does not receive or store your fingerprint or face scan. Keep your passphrase: biometrics can become unavailable after device or enrollment changes.",
-        "Reminders are scheduled locally after you enable them and grant notification permission. Notification messages are generic and do not contain your medication names, doses or journal notes. Their timing can still be visible on your device. Android and iOS control delivery, lock-screen display and battery restrictions.",
+        "Reminders are scheduled locally after you enable them and grant notification permission. Messages are discreet by default. If you explicitly enable detailed alert wording, period/fertility messages and custom cycle-reminder titles are given to the phone notification system and may appear while locked. Medication names, doses and journal/reminder notes stay out of notifications. Timing and the app name can still be visible. Android and iOS control delivery, lock-screen display and battery restrictions. Device delivery opt-ins are stored separately from the journal. Restoring a backup turns delivery off and resets detailed wording until you choose it again.",
         "Photos and medical attachments are accessed through the system picker when you select them. The app does not scan your photo library or request broad storage access. Original medical attachment bytes and metadata are preserved inside the encrypted journal. Your original files remain in their original location."
       ]
     },

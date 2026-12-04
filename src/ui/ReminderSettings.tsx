@@ -38,9 +38,8 @@ export function ReminderSettings({ reminders }: { reminders: ReminderControls })
     <View style={[common.card, { gap: 12 }]}>
       <SectionLabel icon={Bell}>Private reminders</SectionLabel>
       <Text style={common.body}>
-        Choose alerts for medication and care reminder plans below. Medication alerts follow saved
-        times, including weekday and on/off schedules. Recording a dose cancels its upcoming
-        reminder.
+        Each alert is optional. Recording a dose cancels its upcoming medication reminder. Update
+        your journal to refresh scheduled alerts after travel or changed dates.
       </Text>
       {!available ? (
         <Text style={common.body}>
@@ -89,9 +88,10 @@ export function ReminderSettings({ reminders }: { reminders: ReminderControls })
           {expanded && (
             <>
               <Text style={common.small}>
-                Notifications say “A moment for you” and “You have a reminder. Open your journal to
-                review it.” Names, amounts, and notes stay out of notifications. Your phone may
-                still show the app’s name.
+                Discreet notifications say “A moment for you” and ask you to open your journal.
+                Alerts → Notification privacy lets you opt into period/fertility wording and custom
+                cycle-reminder titles. Notes and medication details stay private. Your phone may
+                show the app’s name.
               </Text>
               <Text style={common.small}>
                 Reminders are queued for up to 30 days or 60 notification times and refresh when you

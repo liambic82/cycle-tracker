@@ -1,5 +1,7 @@
 # Experimental period-start estimates — preview 0.12.0
 
+**December 4 implementation update — 0.32.0:** the approved Alerts screen and all alert categories below are implemented. The dated proposals retain decision history; the [final method, exact rules and evidence](alerts-method-2026-12-04.md) supersede their future-tense status. Alerts use saved review/settings and an anchored forecast; the separate Calendar → Explore estimate retains its session-only behavior and original method. No held-out outcomes were used to tune the fallback or fertility rules. See [phone checks](android-testing.md#0320-alerts).
+
 ## Requested follow-up: advance period alerts
 
 On December 4, 2026, the owner relayed Clover's request for advance notice that a period may start in the next few days, using personal history or a clearly identified starting assumption when little history is available. This section is a proposed feature specification, not implemented behavior or a new validation claim. Preview 0.31.0 still has the session-only estimate described below and does not schedule period alerts.

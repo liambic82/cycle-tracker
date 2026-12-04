@@ -1,6 +1,7 @@
 import type { Journal } from './journal.ts';
 import { QUICK_SYMPTOMS, symptomIdentity } from './symptoms.ts';
 import { sleepImportKey } from './sleepImport.ts';
+import { defaultAlerts, parseAlerts, type AlertSettings } from './alerts.ts';
 
 export const DAY_SECTIONS = [
   'symptoms',
@@ -33,12 +34,14 @@ export interface JournalPreferences {
   sectionOrder: DaySection[];
   pinnedSymptoms: string[];
   sleepAutomation: SleepAutomation;
+  alerts: AlertSettings;
 }
 export function defaultPreferences(): JournalPreferences {
   return {
     showPerimenopause: true,
     sectionOrder: [...DAY_SECTIONS],
     pinnedSymptoms: [...QUICK_SYMPTOMS],
+    alerts: defaultAlerts(),
     sleepAutomation: {
       enabled: false,
       source: null,
@@ -56,6 +59,7 @@ export function parsePreferences(value: unknown, version: number): JournalPrefer
   const defaults = defaultPreferences();
   if (!object(value)) return defaults;
   const base = { ...defaults, showPerimenopause: value.showPerimenopause as boolean };
+  if (version >= 11) base.alerts = parseAlerts(value.alerts);
   if (version < 10) return base;
   const order = value.sectionOrder;
   if (
@@ -156,6 +160,7 @@ export function resetRestoredAutomation(journal: Journal): Journal {
     ...journal,
     preferences: {
       ...journal.preferences,
+      alerts: { ...journal.preferences.alerts, showDetails: false },
       sleepAutomation: {
         ...journal.preferences.sleepAutomation,
         enabled: false,

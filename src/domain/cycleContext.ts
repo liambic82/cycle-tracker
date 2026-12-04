@@ -110,7 +110,7 @@ const CARDS: readonly EducationCard[] = [
     title: 'Timing is not confirmation.',
     body: 'Ovulation means an ovary releases an egg. Its timing varies, and it may not occur in every cycle. Pregnancy, breastfeeding, and the menopause transition can affect ovulation. A calendar count or a symptom alone does not confirm it.',
     prompt:
-      'This app does not identify fertile or “safe” days and must not be used as contraception.',
+      'Optional fertility alerts are rough calendar estimates, not confirmed ovulation or “safe” days. Do not use Trifelle as contraception.',
     sources: ['cycle'],
   },
   {

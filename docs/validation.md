@@ -1,5 +1,27 @@
 # Validation record
 
+## Unified Alerts — December 4, 2026
+
+Preview **0.32.0 / build 39** implements the approved Alerts destination and independent period heads-up, missing-log check-in, experimental fertile-window and custom cycle-day options alongside medication/care controls. Alerts use the existing local notification queue; new types start off. [Method and limitations](alerts-method-2026-12-04.md) · [Phone checks](android-testing.md#0320-alerts). Format 11 migrates older journals; new backups require 0.32.0+. The encryption envelope, signing identities and package IDs are unchanged.
+
+**369 automated tests pass**, including 20 new domain/service tests. TypeScript, privacy generation and changed-file formatting pass. The production-browser harness passes 19 screen/layout checks at 320/light, 390/dark and 1280/light widths, including enlarged text and named/checked controls. Draft preservation, history/timing/privacy saves, custom period/treatment plans and navigation were exercised. Representative browser and native screenshots were inspected. These checks do not establish physical screen-reader speech behavior.
+
+On the disposable **Android 16/API 36** AOSP emulator, the final x86_64 preview (`93aa105e50cc39db24ce4378d8ef667c6f3cefc130f9e90af9c83d9607b07134`) enabled all four new types through the UI. Persisted native notification IDs matched the expected fictional dates, merged times and renewal notice. Generic queued content excluded the custom title and private notes. Explicit detail opt-in sent the custom title, still excluding notes. An actual custom occurrence was delivered after the app process was killed without Android force-stop; its identifier was observed in the notification service. Tapping required passphrase unlock and then opened Alerts. Individual opt-out and Turn off all reminders removed pending notifications and device opt-ins. The QA harness was corrected for the emulator's uppercase permission button, the intentionally removed opt-in key, and an already-expanded settings section; these were harness assumptions, not app failures.
+
+Recorded-start corrections, snoozes/dismissals, permission denial/failure and restore defaults are covered by automated domain/service checks; this run does not claim all of them were exercised on hardware. Actual Pixel/Flip5 delivery, OEM battery/reboot/time-zone behavior, biometrics and restore/update regression remain phone checks. No clinical accuracy, ovulation confirmation, new iOS binary, Play delivery or public release is claimed. Public policy/support content was updated locally and still requires hosting.
+
+The final production web, Android and iOS JavaScript exports pass; the 19 browser checks were repeated against the final export. Android preview/store builds and bundletool validation pass. Initial concurrent builds exhausted resources, and a reduced-heap export was stopped after excessive runtime; completed reruns with bounded workers provide the results reported here. No tests were skipped.
+
+| Artifact                                          |      Bytes | SHA-256                                                            |
+| ------------------------------------------------- | ---------: | ------------------------------------------------------------------ |
+| `trifelle-preview-0.32.0-arm64-v8a.apk`           | 60,917,532 | `67f15c0f9cb16763d6ee5555a7c2889d2a51f212d063b16ab3c6c906b4f8fa87` |
+| `trifelle-preview-0.32.0-x86_64.apk`              | 61,477,310 | `93aa105e50cc39db24ce4378d8ef667c6f3cefc130f9e90af9c83d9607b07134` |
+| `trifelle-0.32.0-upload.aab`                      | 61,371,603 | `7b6787dc033c4f7557d6f4ef6f7c7b12212797357e6cf7378e47b5cff054d8d5` |
+| `trifelle-0.32.0-store-local-test.apk`            | 78,845,750 | `5d81df0e0e3487a8b86f8a59cfabf5735fd834ef5ab73ef5403a42eef276450d` |
+| `trifelle-0.32.0-upload-bundletool-universal.apk` | 78,925,055 | `d7b17aeebac7f510d19fdf5907fdb3ca062f1e0d2630da5f891ef33ecae3bc14` |
+
+All five final artifacts pass package/version, permission/privacy and ELF 16 KiB alignment audits. APKs pass ZIP alignment and compiled backup exclusions. Signatures match the existing preview/upload certificates; bundletool validates the AAB and generates the universal APK. Local checks do not establish Play installation or physical 16 KiB runtime compatibility. The ARM64 preview is retained locally and copied to the configured testing folder with matching destination SHA-256; cloud synchronization is not established. No Play upload was performed.
+
 ## Tagged PDF structure — November 23, 2026
 
 Preview **0.31.0 / build 38** adds logical headings/paragraphs, per-page marked-content references, a parent tree, language/title preferences and artifacts for repeated page furniture. Paragraphs continue across page breaks in one logical element. [Implementation and evidence](pdf-accessibility-2026-11-23.md). Report selection, appearance, journal/envelope formats, permissions and prediction behavior are unchanged.

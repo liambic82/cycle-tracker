@@ -1,5 +1,4 @@
 import { ScreenHeading } from './ScreenHeading';
-import { PersonalReminders } from './PersonalReminders';
 import React, { useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
@@ -15,7 +14,7 @@ import {
 import { MedicationForm } from './MedicationForm';
 import { Button } from './components';
 import { useTheme } from './theme';
-import { ReminderSettings, type ReminderControls } from './ReminderSettings';
+import { type ReminderControls } from './ReminderSettings';
 
 export function Medications({
   journal,
@@ -25,6 +24,7 @@ export function Medications({
   onViewChange,
   saveStatus,
   reminders,
+  openAlerts,
 }: {
   journal: Journal;
   today: Day;
@@ -33,6 +33,7 @@ export function Medications({
   onViewChange: () => void;
   saveStatus: React.ReactNode;
   reminders: ReminderControls;
+  openAlerts: () => void;
 }) {
   const { colors, common } = useTheme();
   const [form, setForm] = useState<Medication | 'new' | null>(null);
@@ -156,8 +157,7 @@ export function Medications({
         </Text>
         <Button label="Open today's journal" onPress={openToday} />
       </View>
-      <ReminderSettings reminders={reminders} />
-      <PersonalReminders journal={journal} today={today} update={update} reminders={reminders} />
+      <Button secondary label="Alerts and care reminders" onPress={openAlerts} />
       <Button
         label="Add medication or supplement"
         icon={Plus}

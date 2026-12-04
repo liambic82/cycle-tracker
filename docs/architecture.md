@@ -1,5 +1,13 @@
 # Architecture and security notes
 
+## Unified local Alerts (0.32.0)
+
+Journal format **11** adds strict alert settings, user-authored cycle plans and occurrence dispositions. Formats 1–10 migrate with all new delivery types off. Existing medication/care opt-ins remain device-local and use the same serialized `ReminderService`; no second scheduler or server is introduced. Restore keeps definitions but clears device delivery and detailed wording. The encrypted envelope and biometric/passphrase keys are unchanged; new backups require 0.32.0+.
+
+The shared queue includes period heads-up, missing-log check-in, optional experimental calendar fertility, actual-period/treatment cycle-day, medication and care occurrences. Scheduling happens after a durable save or unlock/refresh. Only future times are queued, bounded to 30 days/60 distinct times plus a renewal notice and explicit test. Same-time events merge; source/content changes replace their hashed identifiers. New actual starts invalidate old period-based occurrences; treatment anchors are independent. No predicted medication changes, dose recording or health observations result from reminder completion. [Exact rules](alerts-method-2026-12-04.md).
+
+Notifications are generic by default. Explicit detail opt-in sends period/fertility wording or a custom cycle reminder title to the OS; notes and medication details never leave the encrypted journal. Mixed notifications remain generic. Tapping a notification opens Alerts after the journal unlocks. Native permissions, OEM restrictions, force-stop and elapsed queue coverage can prevent delivery; a queued status is not delivery evidence. Time-zone changes require unlock/refresh. Browser and sample modes support configuration without notification delivery.
+
 ## Browser journal storage (0.27.0)
 
 The web adapter uses `BrowserJournalStorage` and `IndexedVaultDatabase`. Read-only startup does not migrate. Under the exclusive edit lease, preparation copies and verifies the legacy ciphertext in IndexedDB, then replaces the old slot with a small guard. Writes resolve on commit; in-transaction and fresh committed readback precede legacy cleanup. Active records contain ciphertext plus its integrity digest; deletion retains a data-free tombstone. Reads never fall back to stale legacy records, and a guard with a missing database never becomes empty onboarding. Interrupted preparation is retried before unlock/recovery; confirmed backup restore can repair damaged/missing records. See the [protocol and tests](browser-storage-migration-2026-10-31.md). Small settings retain their stores; Android and iOS keep their existing platform backends.

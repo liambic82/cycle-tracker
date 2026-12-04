@@ -12,3 +12,6 @@ export const reminderBackend: ReminderBackend = {
   clear: async () => {},
 };
 export const reminders = new ReminderService(AsyncStorage, reminderBackend);
+export function onReminderOpen(_open: () => void): () => void {
+  return () => {};
+}

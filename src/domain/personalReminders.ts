@@ -13,6 +13,7 @@ export type PersonalReminder = {
   id: string;
   kind: (typeof PERSONAL_REMINDER_KINDS)[number];
   title: string;
+  notes?: string;
   startsOn: Day;
   endsOn: Day | null;
   time: string;
@@ -31,6 +32,10 @@ export function parsePersonalReminder(v: unknown): PersonalReminder {
     !x.title.trim() ||
     x.title.length > 100 ||
     /[\u0000-\u001f]/.test(x.title) ||
+    (x.notes !== undefined &&
+      (typeof x.notes !== 'string' ||
+        x.notes.length > 4000 ||
+        /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(x.notes))) ||
     !validDay(x.startsOn) ||
     !(x.endsOn === null || (validDay(x.endsOn) && x.endsOn >= x.startsOn)) ||
     typeof x.time !== 'string' ||
@@ -52,6 +57,7 @@ export function parsePersonalReminder(v: unknown): PersonalReminder {
     id: x.id,
     kind: x.kind as PersonalReminder['kind'],
     title: x.title.trim(),
+    ...(typeof x.notes === 'string' ? { notes: x.notes } : {}),
     startsOn: x.startsOn,
     endsOn: x.endsOn as Day | null,
     time: x.time,
