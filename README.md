@@ -14,6 +14,8 @@ The [October 9 source review](docs/source-review-2026-10-09.md) incorporates all
 
 ## Current Android test build
 
+**Preview 0.32.1 / code 40** makes the upper-left clover and Trifelle wordmark a **Go to Calendar** button on phone and desktop layouts. It returns from other sections or scrolls an open Calendar to the top, retaining the selected date and month/year view. Locked/loading branding stays noninteractive. [Focused checks](docs/android-testing.md#0321-logo-home-shortcut). Journal format and Alerts behavior are unchanged.
+
 **Preview 0.32.0 / code 39** adds **Your data → Options → Alerts**: period heads-up, a missing-log check-in, experimental estimated fertile-window alerts, custom cycle-day reminders with private notes, and existing medication/care controls. New alert types start off. Recorded-period and explicit treatment schedules stay separate; generic notifications are the default. [Method and limits](docs/alerts-method-2026-12-04.md) · [Phone checks](docs/android-testing.md#0320-alerts). New format-11 backups require **0.32.0+**; back up before upgrading and do not downgrade after saving. Phone delivery and clinical accuracy are separate from automated scheduling checks.
 
 **Preview 0.31.0 / code 38** adds headings, paragraph grouping, reading order and language/title metadata to doctor-summary PDFs. Repeated page furniture stays visible but is skipped by readers that honor the tags. The 36-page standard and 109-page stress comparisons preserve text and appearance; physical screen-reader testing remains separate. [PDF structure review](docs/pdf-accessibility-2026-11-23.md) · [Focused phone checks](docs/android-testing.md#0310-tagged-doctor-summary-pdfs).

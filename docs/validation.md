@@ -1,5 +1,13 @@
 # Validation record
 
+## Logo home shortcut — December 4, 2026
+
+Preview **0.32.1 / build 40** adds an accessible **Go to Calendar** action to the upper-left clover/name on phone and desktop layouts. It closes the active top-level section or Calendar subview and returns to Calendar, or scrolls an already-open Calendar to the top. It preserves the selected date and month/year view. Other branding remains static during authentication/loading/privacy covers. No journal, storage or reminder behavior changed.
+
+TypeScript and the production web build pass. **18 focused browser checks** pass at 320/light, 390/dark and 1280/light widths, with zero runtime errors: touch/keyboard return from History, Medications, Your data and Alerts; returning a scrolled Calendar to the top; and daily/Alerts modal focus and draft retention. The control has a minimum 48×48 target and an accessible name. Representative phone/desktop screenshots were inspected. This patch does not claim a new physical-phone, native touch or TalkBack pass; [phone checks](android-testing.md#0321-logo-home-shortcut) cover those. The existing domain suite was not rerun for this navigation-only change.
+
+The signed ARM64 preview build passes package/version, release permission/privacy, compiled backup-rule, ELF 16 KiB and ZIP-alignment checks. Its certificate matches the existing preview identity. `trifelle-preview-0.32.1-arm64-v8a.apk` is **60,917,740 bytes**, SHA-256 `2b90d2557c05215b9713d183c4909d0f672cfde09fd8d29dcd9c02d7cb995905`. The build copy is retained and the configured testing-folder copy has the same SHA-256; cloud synchronization is not established. Store artifacts and native iOS binaries were not rebuilt for this patch; the last verified store artifacts remain 0.32.0 below. No Play upload or public release occurred.
+
 ## Unified Alerts — December 4, 2026
 
 Preview **0.32.0 / build 39** implements the approved Alerts destination and independent period heads-up, missing-log check-in, experimental fertile-window and custom cycle-day options alongside medication/care controls. Alerts use the existing local notification queue; new types start off. [Method and limitations](alerts-method-2026-12-04.md) · [Phone checks](android-testing.md#0320-alerts). Format 11 migrates older journals; new backups require 0.32.0+. The encryption envelope, signing identities and package IDs are unchanged.

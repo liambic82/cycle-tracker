@@ -1,6 +1,6 @@
 # Trifelle Google Play release plan
 
-Build status updated December 4, 2026; the policy checks below retain their recorded October 30 date. The owner authorized Play Store preparation; no public release or 1.0 decision has been made. Current Android preview: **0.32.0 / build 39**. Cloud sync and closed-app wearable syncing remain deferred.
+Build status updated December 4, 2026; the policy checks below retain their recorded October 30 date. The owner authorized Play Store preparation; no public release or 1.0 decision has been made. Current Android preview: **0.32.1 / build 40**. The logo-navigation patch supplies an updated ARM64 preview; the last verified store artifacts remain 0.32.0 / build 39. Cloud sync and closed-app wearable syncing remain deferred.
 
 ## Publisher and account
 

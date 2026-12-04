@@ -1,5 +1,15 @@
 # Android preview testing
 
+## 0.32.1 Logo home shortcut
+
+Update the preview with `artifacts/android/trifelle-preview-0.32.1-arm64-v8a.apk` (**code 40**) without uninstalling. Keep your backup; journal format 11 is unchanged from 0.32.0.
+
+1. From Your history, Medications, Your data and Alerts, tap the upper-left clover or **Trifelle** name. Expect Calendar to open with its existing selected date and month/year view.
+2. Scroll down the Calendar, then tap the logo. Expect the top of the Calendar, with no daily entry opened or changed.
+3. Check the button with TalkBack and a keyboard if available: its label is **Go to Calendar**. Daily-journal and Alerts editor modals should retain focus and their drafts; the background logo must not interrupt them. Locking must still require normal unlock before calendar access.
+
+TypeScript, production-browser navigation/visual checks and Android package verification are recorded in [validation](validation.md). Pixel/Flip5 touch and TalkBack checks remain separate. Continue the 0.32.0 Alerts delivery checks below.
+
 ## 0.32.0 Alerts
 
 Back up first, then install `artifacts/android/trifelle-preview-0.32.0-arm64-v8a.apk` (**code 39**) over the preview without uninstalling. The verified copy is placed in the configured testing folder. This version writes journal format 11; new backups need **0.32.0+**. Do not downgrade after saving.

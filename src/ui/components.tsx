@@ -148,9 +148,9 @@ export function Chip({
   );
 }
 
-export function Brand({ small = false }: { small?: boolean }) {
+export function Brand({ small = false, onPress }: { small?: boolean; onPress?: () => void }) {
   const { colors, common } = useTheme();
-  return (
+  const mark = (
     <View style={[common.row, { gap: 10 }]}>
       <View
         style={{
@@ -168,6 +168,24 @@ export function Brand({ small = false }: { small?: boolean }) {
         Trifelle
       </Text>
     </View>
+  );
+  return onPress ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Go to Calendar"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minWidth: 48,
+        minHeight: 48,
+        alignSelf: 'flex-start',
+        justifyContent: 'center',
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      {mark}
+    </Pressable>
+  ) : (
+    mark
   );
 }
 

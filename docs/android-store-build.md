@@ -1,6 +1,6 @@
 # Android store build and reviewer handoff
 
-Updated December 4, 2026. These commands build locally; none upload to Play. Current app version **0.32.0 / code 39** remains a pre-release version.
+Updated December 4, 2026. These commands build locally; none upload to Play. The last verified store artifacts are **0.32.0 / code 39**. Current preview **0.32.1 / code 40** adds the logo home shortcut; its ARM64 testing APK is verified separately. The examples below identify the last store artifacts. Rebuild from current source and use its versioned filenames before the next store handoff. All remain pre-release versions.
 
 ## Identities and signing
 

@@ -188,6 +188,15 @@ function CycleApp() {
   // History and sleep links retain their originating page behind the editor.
   const showDay = select;
   const logToday = () => showDay(today);
+  const goToCalendar = () => {
+    if (editing || state.obscured || state.busy) return;
+    setLearning(false);
+    setEstimating(false);
+    setAddingPeriod(false);
+    setAlertsOpen(false);
+    setPage('calendar');
+    calendarScroll.current?.top();
+  };
   const undoNotice = state.deleted ? (
     <UndoNotice date={state.deleted.date} undo={state.undoDelete} dismiss={state.dismissUndo} />
   ) : null;
@@ -317,7 +326,7 @@ function CycleApp() {
             borderColor: colors.line,
           }}
         >
-          <Brand />
+          <Brand onPress={goToCalendar} />
           <Text style={[common.eyebrow, { marginTop: 45, marginBottom: 18, fontSize: 9 }]}>
             YOUR EVERYDAY COMPANION
           </Text>
@@ -405,7 +414,7 @@ function CycleApp() {
               },
             ]}
           >
-            <Brand small />
+            <Brand small onPress={goToCalendar} />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={state.demo ? 'Exit demo' : 'Lock journal'}
