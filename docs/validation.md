@@ -1,6 +1,16 @@
 # Validation record
 
+## Android runtime compatibility — December 4, 2026
+
+The current **0.32.1 / build 40** store package passes bounded checks on **Android 8/API 26** and **Android 15/API 35 with 16,384-byte pages**, using disposable x86_64 emulators and fictional records. Both create/save/lock/reopen a baseline 0.32.0 journal, retain it through the update to 0.32.1, export encrypted backups, clear temporary exports at startup, deliver a discreet test notification after process termination without force-stop, and reopen the note after an OS reboot. The production window retains `FLAG_SECURE`; Health Connect availability is handled without a crash on both versions. The complete baseline, updated and exported journals compare equal using the portable reader. The 16 KB run disables compatibility fallback.
+
+[Method, exact artifact hashes, environment interruptions and limits](android-compatibility-2026-12-04.md). The native test drivers, portable comparison and guarded Windows scheduling helper are retained as repeatable development tools. Python syntax, executed Node comparisons, the PowerShell helper, changed-file formatting and the local production build/artifact checks pass. No app/domain/storage source changes were made, so the earlier domain suite was not rerun and no new preview APK/version is introduced. The existing ARM64 0.32.1 handoff remains current.
+
+The current upload AAB, local store APK and AAB-generated universal APK pass identity/version, privacy/permissions, native ELF/ZIP alignment, signature and bundle checks, with the original upload certificate. They remain local and ignored by Git. These results do not establish physical ARM64 16 KB behavior, OEM battery policies, biometrics, TalkBack, real wearable import, actual Play-signed split installation or a general phone pass. No Play upload or 1.0 decision occurred.
+
 ## Logo home shortcut — December 4, 2026
+
+**Subsequent owner result:** “The logo shortcut works.” Record this as the reported shortcut pass only. Device/OS and the remaining accessibility, draft-protection and Alerts-delivery checks were not supplied with that result. The automated evidence below describes the original handoff.
 
 Preview **0.32.1 / build 40** adds an accessible **Go to Calendar** action to the upper-left clover/name on phone and desktop layouts. It closes the active top-level section or Calendar subview and returns to Calendar, or scrolls an already-open Calendar to the top. It preserves the selected date and month/year view. Other branding remains static during authentication/loading/privacy covers. No journal, storage or reminder behavior changed.
 

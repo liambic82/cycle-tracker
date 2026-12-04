@@ -14,6 +14,8 @@ The [October 9 source review](docs/source-review-2026-10-09.md) incorporates all
 
 ## Current Android test build
 
+**December 4 compatibility milestone:** the current 0.32.1 store build passes bounded Android 8 and Android 15/16 KB emulator checks for journal retention, update, encrypted backup, local reminder delivery and reboot recovery. [Evidence and limits](docs/android-compatibility-2026-12-04.md). This adds repeatable release checks; the existing 0.32.1 testing APK is unchanged. Physical-phone and Play-delivered validation remain separate.
+
 **Preview 0.32.1 / code 40** makes the upper-left clover and Trifelle wordmark a **Go to Calendar** button on phone and desktop layouts. It returns from other sections or scrolls an open Calendar to the top, retaining the selected date and month/year view. Locked/loading branding stays noninteractive. [Focused checks](docs/android-testing.md#0321-logo-home-shortcut). Journal format and Alerts behavior are unchanged.
 
 **Preview 0.32.0 / code 39** adds **Your data → Options → Alerts**: period heads-up, a missing-log check-in, experimental estimated fertile-window alerts, custom cycle-day reminders with private notes, and existing medication/care controls. New alert types start off. Recorded-period and explicit treatment schedules stay separate; generic notifications are the default. [Method and limits](docs/alerts-method-2026-12-04.md) · [Phone checks](docs/android-testing.md#0320-alerts). New format-11 backups require **0.32.0+**; back up before upgrading and do not downgrade after saving. Phone delivery and clinical accuracy are separate from automated scheduling checks.

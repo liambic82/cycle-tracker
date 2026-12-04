@@ -1,6 +1,10 @@
 # Android preview testing
 
+**December 4 development verification:** the existing 0.32.1 preview remains current. A separate production-identity 0.32.1 build passes the [bounded Android 8 and Android 15/16 KB emulator checks](android-compatibility-2026-12-04.md). Those fictional runs do not replace the phone checklists below and require no new APK installation for testers.
+
 ## 0.32.1 Logo home shortcut
+
+**Owner feedback, December 4, 2026:** “The logo shortcut works.” This records a pass for the shortcut and approval to continue development. The message did not specify device/OS or TalkBack, modal-draft, Alerts-delivery or broader regression results; those remain separate checks.
 
 Update the preview with `artifacts/android/trifelle-preview-0.32.1-arm64-v8a.apk` (**code 40**) without uninstalling. Keep your backup; journal format 11 is unchanged from 0.32.0.
 

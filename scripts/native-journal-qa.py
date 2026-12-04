@@ -27,6 +27,7 @@ VAULT = 'cycle-tracker.encrypted-vault.v1'
 INTENT = 'cycle-tracker.journal-operation.v1'
 PASSWORD = 'Fictional native QA 2026'
 INSTALLED_SHA = None
+SCREEN_BOTTOM = 1800
 
 def adb(*args, check=True):
     return subprocess.run([ADB, '-s', SERIAL, *args], check=check, capture_output=True, timeout=180).stdout
@@ -121,7 +122,7 @@ def find(label, scroll=False, up=False, contains=False, timeout=90):
         root = dump()
         for node in hits(root, label, contains):
             x1, y1, x2, y2 = box(node)
-            if x2 > x1 and y2-y1 >= 35 and 60 <= y1 and y2 <= 1800:
+            if x2 > x1 and y2-y1 >= 35 and 60 <= y1 and y2 <= SCREEN_BOTTOM:
                 return node
         if scroll:
             state = tuple((n.get('text'), n.get('content-desc'), n.get('bounds')) for n in root.iter('node') if n.get('text') or n.get('content-desc'))
@@ -134,7 +135,7 @@ def find(label, scroll=False, up=False, contains=False, timeout=90):
             if areas:
                 area = max(areas, key=lambda n: (box(n)[2]-box(n)[0])*(box(n)[3]-box(n)[1]))
                 x1, y1, x2, y2 = box(area)
-                top, bottom = max(100, y1+35), min(1730, y2-35)
+                top, bottom = max(100, y1+35), min(SCREEN_BOTTOM-70, y2-35)
                 # Short, slow swipes retain overlap. A full-height fling can
                 # skip an entire section between UI Automator snapshots.
                 high, low = top + (bottom-top)//4, top + 3*(bottom-top)//4

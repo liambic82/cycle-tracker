@@ -2,7 +2,7 @@
 
 ## Current development handoff — December 4, 2026
 
-**0.32.1 / code 40** adds the requested clover/name shortcut back to Calendar on phone and desktop layouts. [Focused checks](android-testing.md#0321-logo-home-shortcut). This is a small navigation patch over the Alerts milestone below; it keeps format 11 and the existing alert behavior. The latest verified store artifacts remain 0.32.0; this patch supplies an updated ARM64 testing APK.
+**0.32.1 / code 40** adds the requested clover/name shortcut back to Calendar on phone and desktop layouts. The owner reports that shortcut works. [Focused checks](android-testing.md#0321-logo-home-shortcut). It keeps format 11 and the existing alert behavior. Store artifacts are now rebuilt and verified at 0.32.1, with bounded Android 8 and Android 15/16 KB emulator checks for journal/update/backup retention, local delivery, reboot recovery and screenshot protection. [Compatibility record](android-compatibility-2026-12-04.md). The existing ARM64 testing APK is unchanged; actual phone and Play-delivered validation remain separate.
 
 **0.32.0 / code 39** implements the approved Alerts screen and period, missing-log, experimental fertility and user-authored cycle-day options. Existing medication/care delivery choices use the same scheduler. New options are off by default; chosen alert settings, notes and dispositions are encrypted in format 11. [Method and limitations](alerts-method-2026-12-04.md) · [Focused phone checks](android-testing.md#0320-alerts) · [Validation](validation.md). Physical delivery, reader/TalkBack behavior and Play-distributed validation remain separate. Public policy hosting, account verification and signing recovery are still release preparation.
 
