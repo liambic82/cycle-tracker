@@ -1,5 +1,11 @@
 # Validation record
 
+## Local split APK installation and release handoff — December 4, 2026
+
+The unchanged 0.32.1/code 40 AAB passes device-specific split installation over the current universal APK on Android 8/API 26 and Android 15/API 35 with 16 KB pages and fallback off. All four installed APK hashes per target match generated artifacts; signatures/alignment, retained journal UI, encrypted export, cold reopen, export cleanup and secure window checks pass. Portable comparison confirms complete journal equality before/after/export on both targets. [Detailed evidence and limitations](play-split-installation-2026-12-04.md). Script syntax/format and current public-site packaging/parity/link checks pass. No domain changes or fresh 369-test claim; no physical-device or actual Play delivery result is inferred.
+
+Read-only Console inspection confirms the account is still personal, Worthward is in production, Trifelle is absent and the trader deadline is February 1, 2027. [Submission handoff](play-submission-handoff.md) records pending organization verification, policy hosting, signing recovery, declarations/terms and actual Play tests. No account settings or release track were changed.
+
 ## Android runtime compatibility — December 4, 2026
 
 The current **0.32.1 / build 40** store package passes bounded checks on **Android 8/API 26** and **Android 15/API 35 with 16,384-byte pages**, using disposable x86_64 emulators and fictional records. Both create/save/lock/reopen a baseline 0.32.0 journal, retain it through the update to 0.32.1, export encrypted backups, clear temporary exports at startup, deliver a discreet test notification after process termination without force-stop, and reopen the note after an OS reboot. The production window retains `FLAG_SECURE`; Health Connect availability is handled without a crash on both versions. The complete baseline, updated and exported journals compare equal using the portable reader. The 16 KB run disables compatibility fallback.

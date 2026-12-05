@@ -1,5 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$Bundle,
+    [string]$DeviceSpec,
+    [ValidatePattern('^[a-z0-9-]+$')][string]$DeviceName,
     [string]$JdkPath = 'C:\Program Files\Java\jdk-22'
 )
 $ErrorActionPreference = 'Stop'
@@ -10,7 +12,13 @@ if ((Get-FileHash -LiteralPath $taskTool -Algorithm SHA256).Hash.ToLowerInvarian
 $taskBundle = (Resolve-Path -LiteralPath $Bundle).Path
 $taskOutput = Join-Path $taskRoot 'artifacts\android-store'
 $taskName = [IO.Path]::GetFileNameWithoutExtension($taskBundle)
+if ([bool]$DeviceSpec -ne [bool]$DeviceName) { throw 'Supply both DeviceSpec and DeviceName for split APK generation.' }
+if ($DeviceSpec) {
+    $taskSpec = (Resolve-Path -LiteralPath $DeviceSpec).Path
+    $taskName += "-splits-$DeviceName"
+}
 $taskApks = Join-Path $taskOutput "$taskName.apks"
+if (Test-Path -LiteralPath $taskApks) { throw "Preserve the existing archive; choose a new output name: $taskApks" }
 $taskApk = Join-Path $taskOutput "$taskName-bundletool-universal.apk"
 $taskKeyRoot = Join-Path $taskRoot '.tools\android-signing\store-upload'
 $taskSecure = (Get-Content -LiteralPath (Join-Path $taskKeyRoot 'password.dpapi') -Raw).Trim() | ConvertTo-SecureString
@@ -23,7 +31,8 @@ try {
     $taskProcess.StartInfo.RedirectStandardInput = $true
     $taskProcess.StartInfo.RedirectStandardOutput = $true
     $taskProcess.StartInfo.RedirectStandardError = $true
-    foreach ($taskArg in @('-jar',$taskTool,'build-apks',"--bundle=$taskBundle","--output=$taskApks",'--mode=universal','--overwrite',"--ks=$(Join-Path $taskKeyRoot 'upload.keystore')",'--ks-key-alias=trifelle-upload')) {
+    $taskMode = if ($DeviceSpec) { "--device-spec=$taskSpec" } else { '--mode=universal' }
+    foreach ($taskArg in @('-jar',$taskTool,'build-apks',"--bundle=$taskBundle","--output=$taskApks",$taskMode,"--ks=$(Join-Path $taskKeyRoot 'upload.keystore')",'--ks-key-alias=trifelle-upload')) {
         $taskProcess.StartInfo.ArgumentList.Add($taskArg)
     }
     [void]$taskProcess.Start()
@@ -36,6 +45,11 @@ try {
     $taskLog = ($taskOut.Result + $taskErr.Result).Replace($taskPassword, '[redacted]')
     $taskLog | Set-Content -LiteralPath (Join-Path $taskOutput "$taskName-bundletool.log")
     if ($taskProcess.ExitCode -ne 0) { throw 'Bundletool failed. Inspect the redacted artifact log.' }
+    if ($DeviceSpec) {
+        Write-Output "Generated device-specific split archive: $taskApks"
+        Write-Output 'This uses the upload certificate. Google Play installation still needs separate testing.'
+        return
+    }
     $taskArchive = [IO.Compression.ZipFile]::OpenRead($taskApks)
     try {
         $taskEntry = $taskArchive.GetEntry('universal.apk')

@@ -14,6 +14,8 @@ The [October 9 source review](docs/source-review-2026-10-09.md) incorporates all
 
 ## Current Android test build
 
+**December 4 Play preparation:** the unchanged 0.32.1 AAB's device-specific split APKs pass installation and exact journal/backup retention checks on Android 8 and Android 15/16 KB emulators. Current public-policy packaging and the [submission handoff](docs/play-submission-handoff.md) are ready; [actual Play/phone tests](docs/play-installation-checklist.md), business/account verification, hosting and signing recovery remain open. No new preview APK or public release is included.
+
 **December 4 compatibility milestone:** the current 0.32.1 store build passes bounded Android 8 and Android 15/16 KB emulator checks for journal retention, update, encrypted backup, local reminder delivery and reboot recovery. [Evidence and limits](docs/android-compatibility-2026-12-04.md). This adds repeatable release checks; the existing 0.32.1 testing APK is unchanged. Physical-phone and Play-delivered validation remain separate.
 
 **Preview 0.32.1 / code 40** makes the upper-left clover and Trifelle wordmark a **Go to Calendar** button on phone and desktop layouts. It returns from other sections or scrolls an open Calendar to the top, retaining the selected date and month/year view. Locked/loading branding stays noninteractive. [Focused checks](docs/android-testing.md#0321-logo-home-shortcut). Journal format and Alerts behavior are unchanged.

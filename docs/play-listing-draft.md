@@ -1,6 +1,6 @@
 # Trifelle Play listing draft
 
-Prepared October 30, 2026; approved artwork record updated October 31. Not submitted. Pricing, countries, audience/content-rating answers, public privacy URL and organization verification remain open. Use approved Trifelle branding and fictional records in screenshots.
+Prepared October 30, 2026; release copy/status reviewed December 4. Not submitted. The owner selected **9.99** and the widest feasible paid-app availability; **USD is the assumed base currency**, with localized prices and supported countries to be reviewed in Console. Audience/content-rating answers, public privacy URL, organization verification and trader/terms declarations remain open. Use approved Trifelle branding and fictional records in screenshots. See the [submission handoff](play-submission-handoff.md).
 
 **Title:** Trifelle
 

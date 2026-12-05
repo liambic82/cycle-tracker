@@ -16,6 +16,7 @@ import shlex
 import subprocess
 import time
 import xml.etree.ElementTree as ET
+import zipfile
 
 spec = importlib.util.spec_from_file_location('nativeqa', Path(__file__).with_name('native-journal-qa.py'))
 q = importlib.util.module_from_spec(spec)
@@ -28,7 +29,8 @@ PROFILES = {
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--profile', choices=PROFILES, required=True)
 parser.add_argument('--apk', type=Path, required=True)
-parser.add_argument('--phase', choices=['create', 'upgrade', 'reminder', 'observe', 'reboot', 'inspect'], required=True)
+parser.add_argument('--phase', choices=['create', 'upgrade', 'reminder', 'observe', 'reboot', 'inspect', 'splits'], required=True)
+parser.add_argument('--split-apks', type=Path, help='Device-specific bundletool archive, used only by splits')
 args = parser.parse_args()
 q.SERIAL, avd, api, pages = PROFILES[args.profile]
 q.APP = 'com.liambic.cycletracker'
@@ -55,6 +57,7 @@ def verify_apk(path):
 
 
 verify_apk(apk)  # Validate identity before any device mutation or install.
+assert bool(args.split_apks) == (args.phase == 'splits')
 
 # Wait for focus and type at a human-scale pace. ADB's single burst can outrun
 # controlled-input updates on an old, CPU-constrained emulator.
@@ -184,7 +187,111 @@ if args.profile == '16k':
     assert q.shell('getprop bionic.linker.16kb.app_compat.enabled') == 'false'
     assert q.shell('getprop pm.16kb.app_compat.disabled') == 'true'
 
-if args.phase == 'create':
+if args.phase == 'splits':
+    # Preserve compatibility evidence and work only on its known fictional journal.
+    prior_out = q.OUT
+    prior = json.loads((prior_out / 'upgrade.json').read_text())
+    assert prior['fictional'] and prior['installedSha256'] == sha
+    expected_pointer = json.loads((prior_out / 'upgraded-pointer.json').read_text())
+    assert json.loads(q.read(q.VAULT)) == expected_pointer
+    archive = args.split_apks.resolve()
+    assert archive.is_relative_to((q.ROOT / 'artifacts/android-store').resolve())
+    assert archive.suffix == '.apks' and archive.is_file()
+    q.OUT = q.ROOT / 'artifacts/qa/play-splits' / args.profile
+    q.OUT.mkdir(parents=True, exist_ok=True)
+    parts = q.OUT / 'apks'
+    parts.mkdir(exist_ok=True)
+    java = os.environ.get('TRIFELLE_JAVA', 'C:/Program Files/Java/jdk-22/bin/java.exe')
+    build_tools = Path(AAPT).parent
+    tool = q.ROOT / '.tools/bundletool-all-1.18.3.jar'
+    assert hashlib.sha256(tool.read_bytes()).hexdigest() == 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29'
+    expected = {}
+    with zipfile.ZipFile(archive) as package:
+        entries = [entry for entry in package.namelist() if entry.endswith('.apk')]
+        assert len(entries) > 1 and all(re.fullmatch(r'splits/[A-Za-z0-9_.-]+\.apk', entry) for entry in entries)
+        for entry in entries:
+            path = parts / Path(entry).name
+            payload = package.read(entry)
+            if path.exists():
+                assert path.read_bytes() == payload, 'Do not overwrite different split evidence'
+            else:
+                path.write_bytes(payload)
+            digest = hashlib.sha256(payload).hexdigest()
+            assert digest not in expected
+            expected[digest] = path.name
+            cert = subprocess.run([java, '-jar', str(build_tools / 'lib/apksigner.jar'),
+                                   'verify', '--print-certs', str(path)], check=True,
+                                  capture_output=True, timeout=60).stdout.decode()
+            assert 'Signer #1 certificate SHA-256 digest: 8de0364d01ee09b7f1343a535229393a5beeaf5ce3cace4b756b072de5843ede' in cert
+            (q.OUT / (path.stem + '-signature.txt')).write_text(cert)
+            subprocess.run([str(build_tools / 'zipalign.exe'), '-c', '-P', '16', '4', str(path)],
+                           check=True, capture_output=True, timeout=60)
+    base = parts / 'base-master.apk'
+    verify_apk(base)
+    badging = subprocess.run([AAPT, 'dump', 'badging', str(base)], check=True, capture_output=True).stdout.decode()
+    version = json.loads((q.ROOT / 'package.json').read_text())['version']
+    assert "versionName='" + version + "'" in badging
+
+    def installed_parts():
+        paths = q.shell('pm path ' + q.APP).splitlines()
+        result = {}
+        for row in paths:
+            assert row.startswith('package:/data/app/') and row.endswith('.apk')
+            path = row.removeprefix('package:')
+            digest = q.shell('sha256sum ' + shlex.quote(path)).split()[0]
+            assert re.fullmatch('[a-f0-9]{64}', digest) and digest not in result
+            result[digest] = path.rsplit('/', 1)[1]
+        assert result
+        return result
+
+    actual = installed_parts()
+    assert set(actual) in [{sha}, set(expected)], 'Unexpected installed APK set'
+    before = q.read(q.VAULT)
+    q.stopped()
+    q.snapshot('before')
+    if set(actual) != set(expected):
+        installed_log = subprocess.run([java, '-jar', str(tool), 'install-apks',
+                                       '--apks=' + str(archive), '--device-id=' + q.SERIAL,
+                                       '--adb=' + q.ADB], check=True, capture_output=True, timeout=180)
+        (q.OUT / 'install.txt').write_bytes(installed_log.stdout + installed_log.stderr)
+    assert set(installed_parts()) == set(expected) and q.read(q.VAULT) == before
+    q.adb('logcat', '-c', check=False)
+    q.launch()
+    q.unlock()
+    retained_note()
+    q.capture('retained-journal')
+    q.tap('Your data')
+    q.tap('Download encrypted backup', scroll=True)
+    prefix = q.PRIVATE + '/cache/cycle-text-exports'
+    paths = wait_for(lambda: export_paths(prefix))
+    assert len(paths) == 1 and paths[0].startswith(prefix + '/')
+    backup = q.adb('exec-out', 'cat', paths[0])
+    assert 'ciphertext' in json.loads(backup) and note.encode() not in backup
+    (q.OUT / 'exported.cyclevault').write_bytes(backup)
+    q.shell('input keyevent 4')  # No recipient selected.
+    q.stopped()
+    q.launch()
+    q.unlock()
+    retained_note()
+    assert not export_paths(prefix)
+    q.snapshot('after')
+    window = q.shell('dumpsys window windows')
+    assert secure_window(window)
+    (q.OUT / 'store-window.txt').write_text(window)
+    package_state = q.shell('dumpsys package ' + q.APP)
+    assert 'android.permission.INTERNET' not in package_state
+    (q.OUT / 'package-state.txt').write_text(package_state)
+    logs()
+    event = {'fictional': True, 'profile': args.profile, 'api': api, 'pageBytes': int(pages),
+             'version': version, 'source': 'local bundletool; not Google Play',
+             'previousUniversalSha256': sha, 'archiveSha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
+             'splitHashes': expected, 'installedHashes': installed_parts(),
+             'journalRetained': True, 'encryptedExportBytes': len(backup),
+             'exportCacheClearedOnRestart': True, 'screenshotProtection': True,
+             'internetPermissionAbsent': True, 'coldReopen': True}
+    (q.OUT / 'completed.json').write_text(json.dumps(event, indent=2))
+    print(json.dumps(event), flush=True)
+elif args.phase == 'create':
     resume = False
     if q.adb('shell', 'pm path ' + q.APP, check=False).strip():
         # An interrupted installer may have finished before the first launch.

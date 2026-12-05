@@ -1,5 +1,7 @@
 # Android completion and test handoff
 
+**December 4 release-preparation update:** local device-specific split installation, exact journal/backup retention, cold reopen and production privacy checks pass on Android 8 and Android 15/16 KB emulators. App version stays **0.32.1 / code 40**. [Evidence](play-split-installation-2026-12-04.md) · [Submission handoff](play-submission-handoff.md) · [Pending Play/phone checks](play-installation-checklist.md). Live Console inspection confirms the personal account and missing Trifelle entry; business verification, public policy hosting, signing recovery, trader/terms declarations and actual Play delivery remain open. The owner selected 9.99 and broad feasible availability, with USD assumed as the base currency. No new phone pass is inferred.
+
 ## Current development handoff — December 4, 2026
 
 **0.32.1 / code 40** adds the requested clover/name shortcut back to Calendar on phone and desktop layouts. The owner reports that shortcut works. [Focused checks](android-testing.md#0321-logo-home-shortcut). It keeps format 11 and the existing alert behavior. Store artifacts are now rebuilt and verified at 0.32.1, with bounded Android 8 and Android 15/16 KB emulator checks for journal/update/backup retention, local delivery, reboot recovery and screenshot protection. [Compatibility record](android-compatibility-2026-12-04.md). The existing ARM64 testing APK is unchanged; actual phone and Play-delivered validation remain separate.
