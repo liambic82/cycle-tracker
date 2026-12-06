@@ -1,5 +1,9 @@
 # Android preview testing
 
+## 0.33.0 multiple reminder days and day 1 setup
+
+Follow the [focused reminder checks](reminder-days-2026-12-06.md#focused-phone-checks), including an existing reminder after update, days 14 and 29 in one plan, clear missing-date/short-interval errors, one recorded period start, independent snooze/dismissal and actual phone delivery/cancellation. Back up first; new format-12 backups require 0.33.0+. A displayed date is not a delivery result. Physical Pixel/Samsung results remain pending.
+
 **December 4 development verification:** the existing 0.32.1 preview remains current. A separate production-identity 0.32.1 build passes the [bounded Android 8 and Android 15/16 KB emulator checks](android-compatibility-2026-12-04.md). Those fictional runs do not replace the phone checklists below and require no new APK installation for testers.
 
 ## 0.32.1 Logo home shortcut

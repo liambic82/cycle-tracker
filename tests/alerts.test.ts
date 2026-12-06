@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { newKey, openVault, sealSerializedJournal } from '../src/domain/vault.ts';
 import { addDays } from '../src/domain/dates.ts';
 import { emptyEntry, emptyJournal, parseJournal } from '../src/domain/journal.ts';
 import {
@@ -11,6 +13,7 @@ import {
   localAlertTime,
   parseAlerts,
   parseCycleReminder,
+  parseCycleReminderDays,
   saveAlertSettings,
   type CycleReminder,
 } from '../src/domain/alerts.ts';
@@ -36,7 +39,7 @@ const cycle = (patch: Partial<CycleReminder> = {}): CycleReminder => ({
   id: 'cycle-test',
   title: 'Private HRT plan',
   notes: 'Private prescribed instructions',
-  day: 14,
+  days: [14],
   time: '08:00',
   basis: 'period',
   anchor,
@@ -47,6 +50,187 @@ const cycle = (patch: Partial<CycleReminder> = {}): CycleReminder => ({
   ...patch,
 });
 const now = () => new Date(2026, 11, 4, 8);
+
+test('one recorded start supports multiple cycle days without prediction history', () => {
+  const j = emptyJournal(anchor);
+  j.entries[anchor] = { ...emptyEntry(), flow: 'medium', flowRecorded: true, periodStart: true };
+  j.preferences.alerts.cycles = [cycle({ days: [14, 29] })];
+  assert.equal(alertForecast(j, anchor).forecast, null);
+  assert.deepEqual(
+    alertOccurrences(j, anchor).map((o) => [o.key, o.date]),
+    [
+      ['cycle-test:14:2026-12-01', '2026-12-14'],
+      ['cycle-test:29:2026-12-01', '2026-12-29'],
+    ],
+  );
+  assert.equal(planReminders(j, ['cycle-test'], now()).count, 2);
+  j.entries = {};
+  assert.equal(alertOccurrences(j, anchor).length, 0);
+  assert.deepEqual(parseAlerts(j.preferences.alerts).cycles[0]!.days, [14, 29]);
+});
+
+test('cycle-day input normalizes commas and rejects invalid or unbounded days', () => {
+  assert.deepEqual(parseCycleReminderDays(' 29, 14,14 '), [14, 29]);
+  for (const raw of ['', '14,', '14 29', '14.5', '0,14', '-1', '367', '1e2'])
+    assert.throws(() => parseCycleReminderDays(raw));
+  assert.throws(() =>
+    parseCycleReminderDays(Array.from({ length: 33 }, (_, i) => i + 1).join(',')),
+  );
+  for (const days of [[], [14, 14], [0], [14.5], [367]])
+    assert.throws(() => parseCycleReminder(cycle({ days })));
+  assert.deepEqual(parseCycleReminder(cycle({ days: [29, 14] })).days, [14, 29]);
+});
+
+test('treatment days 14 and 29 work without periods and repeat only on the chosen interval', () => {
+  const j = emptyJournal(anchor);
+  j.preferences.alerts.cycles = [cycle({ basis: 'treatment', days: [14, 29], interval: 30 })];
+  assert.deepEqual(
+    alertOccurrences(j, anchor).map((o) => o.date),
+    ['2026-12-14', '2026-12-29', '2027-01-13', '2027-01-28'],
+  );
+  assert.throws(
+    () => parseCycleReminder(cycle({ basis: 'treatment', days: [14, 29], interval: 28 })),
+    /interval/,
+  );
+  j.preferences.alerts.cycles[0]!.repeat = false;
+  j.preferences.alerts.cycles[0]!.interval = null;
+  assert.deepEqual(
+    alertOccurrences(j, anchor).map((o) => o.date),
+    ['2026-12-14', '2026-12-29'],
+  );
+  assert.equal(planReminders(j, ['cycle-test'], new Date(2026, 11, 15, 8)).count, 1);
+  assert.equal(planReminders(j, ['cycle-test'], new Date(2026, 11, 30, 8)).count, 0);
+});
+
+test('dismissing and snoozing one selected day does not suppress another day', () => {
+  let j = history();
+  j.preferences.alerts.context = 'hormonal';
+  j.preferences.alerts.cycles = [cycle({ days: [14, 29] })];
+  j = disposeAlert(j, `cycle-test:14:${anchor}`, { date: '2026-12-15', time: '10:00' }, now());
+  assert.deepEqual(
+    alertOccurrences(j, anchor).map((o) => o.date),
+    ['2026-12-15', '2026-12-29'],
+  );
+  j = disposeAlert(j, `cycle-test:29:${anchor}`, null, now());
+  assert.equal(j.preferences.alerts.dispositions.length, 2);
+  assert.deepEqual(
+    alertOccurrences(j, anchor).map((o) => o.date),
+    ['2026-12-15'],
+  );
+  j.entries['2026-12-10'] = { ...emptyEntry(), flow: 'medium', periodStart: true };
+  assert.deepEqual(
+    alertOccurrences(j, '2026-12-10').map((o) => [o.anchor, o.date]),
+    [
+      ['2026-12-10', '2026-12-23'],
+      ['2026-12-10', '2027-01-07'],
+    ],
+  );
+});
+
+test('v11 migration preserves reminder IDs, opt-in mapping and single-day dispositions', async () => {
+  const old = JSON.parse(JSON.stringify(history()));
+  old.version = 11;
+  const { days, ...single } = cycle();
+  old.preferences.alerts.cycles = [{ ...single, day: days[0] }];
+  old.preferences.alerts.dispositions = [
+    { key: `cycle-test:${anchor}`, snooze: { date: '2026-12-15', time: '10:00' } },
+    { key: `alert-period:${anchor}`, snooze: null },
+    { key: `cycle-deleted:${anchor}`, snooze: null },
+  ];
+  const migrated = parseJournal(old);
+  assert.equal(migrated.version, 12);
+  assert.deepEqual(migrated.preferences.alerts.cycles, [cycle()]);
+  assert.deepEqual(migrated.preferences.alerts.dispositions, [
+    { key: `cycle-test:14:${anchor}`, snooze: { date: '2026-12-15', time: '10:00' } },
+    { key: `alert-period:${anchor}`, snooze: null },
+  ]);
+  assert.equal(planReminders(migrated, ['cycle-test'], now()).count, 1);
+  assert.deepEqual(parseJournal(JSON.parse(JSON.stringify(migrated))), migrated);
+  const password = 'Fictional reminder backup test';
+  const key = await newKey(password, randomBytes);
+  try {
+    const previous = await openVault(
+      sealSerializedJournal(JSON.stringify(old), key, randomBytes),
+      password,
+    );
+    try {
+      assert.deepEqual(previous.journal, migrated);
+    } finally {
+      previous.vault.key.fill(0);
+    }
+    const multiple = structuredClone(migrated);
+    multiple.preferences.alerts.cycles[0]!.days = [14, 29];
+    multiple.preferences.alerts.showDetails = true;
+    const restored = await openVault(
+      sealSerializedJournal(JSON.stringify(multiple), key, randomBytes),
+      password,
+    );
+    try {
+      assert.deepEqual(restored.journal, multiple);
+      const reset = resetRestoredAutomation(restored.journal);
+      assert.deepEqual(reset.preferences.alerts.cycles[0]!.days, [14, 29]);
+      assert.equal(reset.preferences.alerts.showDetails, false);
+    } finally {
+      restored.vault.key.fill(0);
+    }
+  } finally {
+    key.key.fill(0);
+  }
+  old.preferences.alerts.dispositions[0].snooze = null;
+  assert.equal(planReminders(parseJournal(old), ['cycle-test'], now()).count, 0);
+  old.version = 12;
+  assert.throws(() => parseJournal(old), /reminder/);
+});
+
+test('editing, pausing and deleting a multi-day plan update every scheduled day', async () => {
+  const pending = new Map<string, Reminder>(),
+    storage = new Map<string, string>();
+  const service = new ReminderService(
+    {
+      getItem: async (k) => storage.get(k) ?? null,
+      setItem: async (k, v) => {
+        storage.set(k, v);
+      },
+      removeItem: async (k) => {
+        storage.delete(k);
+      },
+    },
+    {
+      available: true,
+      permission: async () => 'granted',
+      list: async () => [...pending.keys()],
+      schedule: async (r) => {
+        pending.set(r.id, r);
+      },
+      cancel: async (id) => {
+        pending.delete(id);
+      },
+      dismissObsolete: async () => {},
+      clear: async () => {
+        pending.clear();
+      },
+    },
+    now,
+  );
+  const j = history();
+  j.preferences.alerts.cycles = [cycle({ days: [14, 29] })];
+  await service.setEnabled('vault', j, 'cycle-test', true);
+  assert.equal(pending.size, 2);
+  const first = [...pending.keys()];
+  j.preferences.alerts.cycles[0]!.days = [15, 30];
+  await service.sync('vault', j);
+  assert.equal(pending.size, 2);
+  assert.ok(first.every((id) => !pending.has(id)));
+  j.preferences.alerts.cycles[0]!.paused = true;
+  await service.sync('vault', j);
+  assert.equal(pending.size, 0);
+  j.preferences.alerts.cycles[0]!.paused = false;
+  await service.sync('vault', j);
+  assert.equal(pending.size, 2);
+  j.preferences.alerts.cycles = [];
+  assert.deepEqual((await service.sync('vault', j)).enabled, []);
+  assert.equal(pending.size, 0);
+});
 
 test('v10 migration creates disabled, unreviewed alert defaults without disturbing existing plans', () => {
   const j = emptyJournal(anchor);
@@ -67,7 +251,7 @@ test('v10 migration creates disabled, unreviewed alert defaults without disturbi
   old.version = 10;
   delete old.preferences.alerts;
   const parsed = parseJournal(old);
-  assert.equal(parsed.version, 11);
+  assert.equal(parsed.version, 12);
   assert.deepEqual(parsed.preferences.alerts, defaultAlerts());
   assert.deepEqual(parsed.personalReminders, j.personalReminders);
   assert.equal(planReminders(parsed, [], now()).notifications.length, 0);
@@ -241,7 +425,7 @@ test('treatment schedule stays independent of recorded or predicted cycles and s
     ['2027-01-05', '2027-02-02'],
   );
   assert.throws(
-    () => parseCycleReminder(cycle({ basis: 'treatment', interval: 7, day: 14 })),
+    () => parseCycleReminder(cycle({ basis: 'treatment', interval: 7, days: [14] })),
     /interval/,
   );
 });
@@ -255,7 +439,7 @@ test('day-one, leap-day, year-end and supported-calendar edges use calendar arit
   ] as const) {
     const j = emptyJournal(start);
     j.preferences.alerts.cycles = [
-      cycle({ basis: 'treatment', anchor: start, day, repeat: false }),
+      cycle({ basis: 'treatment', anchor: start, days: [day], repeat: false }),
     ];
     assert.equal(alertOccurrences(j, start)[0]!.date, want);
   }
@@ -298,7 +482,7 @@ test('notifications are generic by default and opt-in detail never includes priv
 test('same-time alerts share one discreet notification and all types share the queue limit', () => {
   const j = history();
   j.preferences.alerts.showDetails = true;
-  j.preferences.alerts.cycles = [cycle({ day: 26, time: '09:00' })];
+  j.preferences.alerts.cycles = [cycle({ days: [26], time: '09:00' })];
   const merged = planReminders(j, [ALERT_IDS.period, 'cycle-test'], now());
   assert.equal(merged.count, 1);
   assert.equal(merged.notifications[0]!.content, undefined);
@@ -338,7 +522,7 @@ test('dates outside the 30-day queue get a refresh notice, not a false queued al
 test('custom calendar times respect DST rather than adding 24-hour increments', () => {
   const j = emptyJournal('2026-03-07');
   j.preferences.alerts.cycles = [
-    cycle({ basis: 'treatment', anchor: '2026-03-07', day: 1, interval: 1, time: '08:00' }),
+    cycle({ basis: 'treatment', anchor: '2026-03-07', days: [1], interval: 1, time: '08:00' }),
   ];
   const pending = planReminders(j, ['cycle-test'], new Date(2026, 2, 7)).notifications.filter(
     (n) => n.kind === 'dose',
@@ -349,18 +533,18 @@ test('custom calendar times respect DST rather than adding 24-hour increments', 
 
 test('custom-only plans beyond the horizon or capacity retain a renewal notice', () => {
   const j = history();
-  j.preferences.alerts.cycles = [cycle({ day: 60 })];
+  j.preferences.alerts.cycles = [cycle({ days: [60] })];
   const later = planReminders(j, ['cycle-test'], now());
   assert.equal(later.count, 0);
   assert.ok(later.refreshAt);
   j.preferences.alerts.cycles = [
-    cycle({ basis: 'treatment', anchor: '2027-02-01', day: 14, interval: 60 }),
+    cycle({ basis: 'treatment', anchor: '2027-02-01', days: [14], interval: 60 }),
   ];
   assert.ok(planReminders(j, ['cycle-test'], now()).refreshAt);
   j.preferences.alerts.cycles = Array.from({ length: 70 }, (_, i) =>
     cycle({
       id: `cycle-${i}`,
-      day: 5,
+      days: [5],
       time: `${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}`,
     }),
   );

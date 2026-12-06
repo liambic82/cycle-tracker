@@ -32,7 +32,7 @@ j.preferences.alerts = {
       id: 'cycle-native',
       title: 'Fictional treatment plan',
       notes: 'FICTIONAL PRIVATE NOTES NEVER NOTIFIED',
-      day: 14,
+      days: [14],
       time,
       basis: 'treatment',
       anchor: addDays(today, -13),

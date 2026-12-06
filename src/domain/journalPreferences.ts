@@ -59,7 +59,7 @@ export function parsePreferences(value: unknown, version: number): JournalPrefer
   const defaults = defaultPreferences();
   if (!object(value)) return defaults;
   const base = { ...defaults, showPerimenopause: value.showPerimenopause as boolean };
-  if (version >= 11) base.alerts = parseAlerts(value.alerts);
+  if (version >= 11) base.alerts = parseAlerts(value.alerts, version === 11);
   if (version < 10) return base;
   const order = value.sectionOrder;
   if (

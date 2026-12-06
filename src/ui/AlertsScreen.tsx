@@ -3,7 +3,7 @@ import { BackHandler, Modal, Platform, ScrollView, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AlertCheckbox as Checkbox } from './AlertCheckbox';
 import { randomUUID } from 'expo-crypto';
-import { addDays, toDay, type Day } from '../domain/dates';
+import { addDays, formatDay, toDay, validDay, type Day } from '../domain/dates';
 import { starts, type Journal } from '../domain/journal';
 import {
   ALERT_IDS,
@@ -12,6 +12,7 @@ import {
   disposeAlert,
   localAlertTime,
   parseCycleReminder,
+  parseCycleReminderDays,
   saveAlertSettings,
   type AlertKind,
   type AlertSettings,
@@ -224,22 +225,89 @@ function SettingsForm({
 function CycleForm({
   value,
   journal,
+  today,
   save,
   cancel,
   active,
 }: {
   value: CycleReminder;
   journal: Journal;
+  today: Day;
   save: (p: CycleReminder) => void;
   cancel: () => void;
   active: boolean;
 }) {
   const { common } = useTheme();
   const [draft, setDraft] = useState(value);
-  const [day, setDay] = useState(String(value.day)),
-    [anchor, setAnchor] = useState(value.anchor ?? ''),
+  const recorded = starts(journal, today);
+  const [days, setDays] = useState(value.days.join(', ')),
+    [periodAnchor, setPeriodAnchor] = useState(
+      value.basis === 'period' && !value.repeat ? (value.anchor ?? '') : (recorded.at(-1) ?? ''),
+    ),
+    [treatmentAnchor, setTreatmentAnchor] = useState(
+      value.basis === 'treatment' ? (value.anchor ?? '') : '',
+    ),
     [interval, setInterval] = useState(value.interval === null ? '' : String(value.interval));
   const [error, setError] = useState('');
+  const anchor = draft.basis === 'period' ? periodAnchor : treatmentAnchor;
+  useEffect(() => setError(''), [days, anchor, interval, draft]);
+  const readPlan = (preview = false) => {
+    const chosenDays = parseCycleReminderDays(days);
+    if (draft.basis === 'treatment' && !validDay(anchor))
+      throw new Error(
+        'Enter the date your plan counts as day 1, in YYYY-MM-DD format (for example 2026-12-01).',
+      );
+    if (draft.basis === 'treatment' && draft.repeat) {
+      if (!/^\d+$/.test(interval) || Number(interval) < 1 || Number(interval) > 366)
+        throw new Error('Enter how many days your plan lasts before day 1 repeats (1–366).');
+      if (Math.max(...chosenDays) > Number(interval))
+        throw new Error(
+          `Your repeat interval must include day ${Math.max(...chosenDays)}. Check the days and interval against your own plan.`,
+        );
+    }
+    if (!draft.title.trim() && !preview) throw new Error('Enter a reminder title.');
+    const p = parseCycleReminder({
+      ...draft,
+      title: preview ? draft.title.trim() || 'Reminder' : draft.title,
+      days: chosenDays,
+      anchor: draft.basis === 'period' && draft.repeat ? null : anchor || null,
+      interval: draft.basis === 'treatment' && draft.repeat ? Number(interval) : null,
+    });
+    if (p.basis === 'period' && !p.repeat && p.anchor && !recorded.includes(p.anchor))
+      throw new Error(
+        'Enter an actual recorded period start, or leave it blank to wait for the next one.',
+      );
+    return p;
+  };
+  let preview: CycleReminder | null = null;
+  try {
+    preview = readPlan(true);
+  } catch {
+    /* Incomplete drafts are validated on Save. */
+  }
+  const futureStart = Object.entries(journal.entries).some(
+    ([date, e]) => date > today && e.periodStart,
+  );
+  const upcoming = preview
+    ? alertOccurrences(
+        {
+          ...journal,
+          preferences: {
+            ...journal.preferences,
+            alerts: {
+              ...journal.preferences.alerts,
+              context: 'unknown',
+              cycles: [{ ...preview, paused: false }],
+            },
+          },
+        },
+        today,
+      )
+        .filter((o) => localAlertTime(o.date, o.time) > Date.now())
+        .slice(0, 4)
+    : [];
+  const readableDate = (date: Day) =>
+    formatDay(date, { month: 'short', day: 'numeric', year: 'numeric' });
   return (
     <View style={{ gap: 16 }}>
       <ScreenHeading autoFocus={active} style={common.heading}>
@@ -261,26 +329,36 @@ function CycleForm({
         label="Follow recorded period starts"
         role="radio"
         checked={draft.basis === 'period'}
-        change={() => {
-          setDraft({ ...draft, basis: 'period' });
-          setAnchor(starts(journal, toDay(new Date())).at(-1) ?? '');
-        }}
+        change={() => setDraft({ ...draft, basis: 'period' })}
       />
       <Checkbox
-        label="Follow a chosen treatment start date"
+        label="Choose day 1 from my treatment plan"
         role="radio"
         checked={draft.basis === 'treatment'}
-        change={() => {
-          setDraft({ ...draft, basis: 'treatment' });
-          setAnchor(toDay(new Date()));
-        }}
+        change={() => setDraft({ ...draft, basis: 'treatment' })}
       />
+      <Text style={common.small}>
+        {draft.basis === 'period'
+          ? recorded.length
+            ? `Day 1 is a recorded period start. One start is enough; no prediction history is needed. Latest start: ${readableDate(recorded.at(-1)!)}.`
+            : 'No period start is recorded yet. You can save this reminder now; it will wait for a period start you log. One start is enough.'
+          : 'Choose the date your own treatment plan counts as day 1. This can be different from your period start or the day you set this reminder.'}
+      </Text>
+      {draft.basis === 'treatment' && (
+        <MedicationField
+          label="Day 1 date (YYYY-MM-DD)"
+          value={treatmentAnchor}
+          change={setTreatmentAnchor}
+          maxLength={10}
+          hint="Example: if day 1 is December 1, enter 2026-12-01. Day 14 is December 14; day 29 is December 29."
+        />
+      )}
       <MedicationField
-        label="Cycle day (1–366)"
-        value={day}
-        change={setDay}
-        maxLength={3}
-        hint="Day 1 is the start date. Day 14 is 13 calendar days later."
+        label="Remind me on days"
+        value={days}
+        change={setDays}
+        maxLength={158}
+        hint="Enter one or more days, separated by commas: 14, 29. Day 1 is the start date, so day 29 is 28 days later."
       />
       <MedicationField
         label="Reminder local time (HH:MM)"
@@ -290,33 +368,54 @@ function CycleForm({
       />
       <Checkbox
         label={
-          draft.basis === 'period'
-            ? 'Repeat each recorded cycle'
-            : 'Repeat on my treatment interval'
+          draft.basis === 'period' ? 'Repeat each recorded cycle' : 'Repeat this treatment schedule'
         }
         checked={draft.repeat}
         change={(repeat) => setDraft({ ...draft, repeat })}
       />
-      {(draft.basis === 'treatment' || !draft.repeat) && (
+      {draft.basis === 'period' && !draft.repeat && (
         <MedicationField
-          label={
-            draft.basis === 'treatment'
-              ? 'Treatment day 1 (YYYY-MM-DD)'
-              : 'Recorded cycle start · blank to wait for the next start'
-          }
-          value={anchor}
-          change={setAnchor}
+          label="Recorded cycle start · blank to wait for the next start"
+          value={periodAnchor}
+          change={setPeriodAnchor}
           maxLength={10}
         />
       )}
       {draft.basis === 'treatment' && draft.repeat && (
         <MedicationField
-          label="Treatment interval in days (1–366)"
+          label="Repeat every how many days?"
           value={interval}
           change={setInterval}
           maxLength={3}
+          hint="Use the interval in your own plan. It must include all reminder days; day 29 needs an interval of at least 29 days."
         />
       )}
+      <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
+        <Text style={common.label}>Upcoming dates for this schedule</Text>
+        {upcoming.map((o) => (
+          <Text key={o.key} style={common.body}>
+            Day {o.key.split(':')[1]} · {readableDate(o.date)} at {o.time}
+          </Text>
+        ))}
+        {!upcoming.length && (
+          <Text style={common.small}>
+            {draft.basis === 'period' && futureStart
+              ? 'Review the period start recorded in the future before reminders can be scheduled.'
+              : draft.basis === 'period' && !recorded.length
+                ? 'Waiting for a recorded period start. No date is guessed.'
+                : preview
+                  ? 'No upcoming date in this cycle. Past times are not sent as catch-up alerts.'
+                  : 'Complete the day 1 date, reminder days, time and repeat interval to see dates here.'}
+          </Text>
+        )}
+        <Text style={common.small}>
+          {draft.basis === 'period' && draft.repeat
+            ? 'Repeats after each new period start you log. '
+            : ''}
+          Save, then enable this reminder on the Alerts screen. Dates shown here do not mean phone
+          delivery is on.
+        </Text>
+      </View>
       <Text style={common.body}>
         Use the dates and instructions from your own plan. Medication changes are never calculated
         from a predicted period. Marking this reminder done does not record a dose.
@@ -330,25 +429,7 @@ function CycleForm({
         label="Save cycle-day reminder"
         onPress={() => {
           try {
-            if (
-              !/^\d+$/.test(day) ||
-              (draft.basis === 'treatment' && draft.repeat && !/^\d+$/.test(interval))
-            )
-              throw new Error('Enter whole numbers of days.');
-            const p = parseCycleReminder({
-              ...draft,
-              day: Number(day),
-              anchor: anchor || null,
-              interval: draft.basis === 'treatment' && draft.repeat ? Number(interval) : null,
-            });
-            if (
-              p.basis === 'period' &&
-              !p.repeat &&
-              p.anchor &&
-              !starts(journal, toDay(new Date())).includes(p.anchor)
-            )
-              throw new Error('Choose an actual recorded period start, or leave it blank to wait.');
-            save(p);
+            save(readPlan());
           } catch (e) {
             setError(e instanceof Error ? e.message : 'Could not save reminder.');
           }
@@ -619,7 +700,7 @@ export function AlertsScreen({
               id: `cycle-${randomUUID()}`,
               title: '',
               notes: '',
-              day: 14,
+              days: [14],
               time: '09:00',
               basis: 'period',
               anchor: starts(journal, today).at(-1) ?? null,
@@ -642,8 +723,9 @@ export function AlertsScreen({
               change={(value) => toggle(plan.id, value)}
             />
             <Text style={common.small}>
-              {plan.basis === 'period' ? 'Recorded cycle' : 'Treatment schedule'} · day {plan.day} ·{' '}
-              {plan.time} · {plan.repeat ? 'Repeating' : 'Once'}
+              {plan.basis === 'period' ? 'Recorded cycle' : 'Treatment schedule'} ·{' '}
+              {plan.days.length === 1 ? 'day' : 'days'} {plan.days.join(', ')} · {plan.time} ·{' '}
+              {plan.repeat ? 'Repeating' : 'This cycle only'}
               {plan.paused ? ' · Paused' : ''}
             </Text>
             <Text style={common.small}>
@@ -820,6 +902,7 @@ export function AlertsScreen({
                     active={!discard}
                     value={cycle}
                     journal={journal}
+                    today={today}
                     save={(p) => {
                       update((j) =>
                         saveAlertSettings(j, {

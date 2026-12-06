@@ -12,7 +12,7 @@ export type CycleReminder = {
   id: string;
   title: string;
   notes: string;
-  day: number;
+  days: number[];
   time: string;
   basis: 'period' | 'treatment';
   anchor: Day | null;
@@ -58,6 +58,14 @@ const integer = (v: unknown, min: number, max: number): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 export const validAlertTime = (v: unknown): v is string =>
   typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+export function parseCycleReminderDays(value: string): number[] {
+  if (!/^\d+(\s*,\s*\d+)*$/.test(value.trim()))
+    throw new Error('Enter cycle days separated by commas, for example 14, 29.');
+  const days = [...new Set(value.trim().split(',').map(Number))].sort((a, b) => a - b);
+  if (days.length > 32 || days.some((day) => !integer(day, 1, 366)))
+    throw new Error('Choose up to 32 cycle days, each from 1 to 366.');
+  return days;
+}
 export function parseCycleReminder(v: unknown): CycleReminder {
   if (
     !object(v) ||
@@ -70,7 +78,11 @@ export function parseCycleReminder(v: unknown): CycleReminder {
     typeof v.notes !== 'string' ||
     v.notes.length > 4000 ||
     /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v.notes) ||
-    !integer(v.day, 1, 366) ||
+    !Array.isArray(v.days) ||
+    !v.days.length ||
+    v.days.length > 32 ||
+    !v.days.every((day) => integer(day, 1, 366)) ||
+    new Set(v.days).size !== v.days.length ||
     !validAlertTime(v.time) ||
     !['period', 'treatment'].includes(v.basis as string) ||
     !(v.anchor === null || validDay(v.anchor)) ||
@@ -80,17 +92,18 @@ export function parseCycleReminder(v: unknown): CycleReminder {
     typeof v.paused !== 'boolean' ||
     (v.basis === 'treatment' &&
       (!validDay(v.anchor) ||
-        (v.repeat && (!integer(v.interval, 1, 366) || v.day > v.interval)))) ||
+        (v.repeat &&
+          (!integer(v.interval, 1, 366) || v.days.some((day) => day > (v.interval as number)))))) ||
     (v.basis === 'period' && v.interval !== null)
   )
     throw new Error(
-      'Check the reminder title, notes, day (1–366), time and schedule basis. A repeating treatment interval must include the chosen day.',
+      'Check the reminder title, notes, days (1–366), time and day 1 date. A repeating treatment interval must include every chosen day.',
     );
   return {
     id: v.id,
     title: v.title.trim(),
     notes: v.notes,
-    day: v.day,
+    days: [...v.days].sort((a, b) => a - b),
     time: v.time,
     basis: v.basis as CycleReminder['basis'],
     anchor: v.anchor as Day | null,
@@ -100,7 +113,7 @@ export function parseCycleReminder(v: unknown): CycleReminder {
     paused: v.paused,
   };
 }
-export function parseAlerts(v: unknown): AlertSettings {
+export function parseAlerts(v: unknown, legacySingleDay = false): AlertSettings {
   if (
     !object(v) ||
     !['unknown', 'comparable', 'hormonal', 'pregnancy', 'changing'].includes(v.context as string) ||
@@ -122,16 +135,20 @@ export function parseAlerts(v: unknown): AlertSettings {
     throw new Error(
       'Check the alert times, advance notice (1–14 days), check-in delay (1–30 days) and history settings.',
     );
-  const cycles = v.cycles.map(parseCycleReminder);
+  const cycles = v.cycles.map((p) =>
+    parseCycleReminder(legacySingleDay && object(p) ? { ...p, days: [p.day] } : p),
+  );
   if (new Set(cycles.map((p) => p.id)).size !== cycles.length)
     throw new Error('Reminder identities must be unique.');
   const dispositions = v.dispositions.map((d): AlertDisposition => {
     if (
       !object(d) ||
       typeof d.key !== 'string' ||
-      !/^(alert-(period|followup|checkin|fertility)|cycle-[A-Za-z0-9_-]{1,60}):\d{4}-\d{2}-\d{2}$/.test(
-        d.key,
-      ) ||
+      !(
+        legacySingleDay
+          ? /^(alert-(period|followup|checkin|fertility)|cycle-[A-Za-z0-9_-]{1,60}):\d{4}-\d{2}-\d{2}$/
+          : /^(alert-(period|followup|checkin|fertility)|cycle-[A-Za-z0-9_-]{1,60}:[1-9]\d{0,2}):\d{4}-\d{2}-\d{2}$/
+      ).test(d.key) ||
       !validDay(d.key.slice(-10)) ||
       !(
         d.snooze === null ||
@@ -139,8 +156,18 @@ export function parseAlerts(v: unknown): AlertSettings {
       )
     )
       throw new Error('Invalid alert completion or snooze.');
+    let key = d.key;
+    if (key.startsWith('cycle-')) {
+      if (legacySingleDay) {
+        const plan = cycles.find((p) => p.id === key.slice(0, -11));
+        // An orphan disposition has no schedule to suppress; do not invent a day.
+        if (plan) key = `${plan.id}:${plan.days[0]}:${key.slice(-10)}`;
+      } else if (!integer(Number(key.split(':')[1]), 1, 366)) {
+        throw new Error('Invalid alert completion day.');
+      }
+    }
     return {
-      key: d.key,
+      key,
       snooze:
         d.snooze === null
           ? null
@@ -162,7 +189,9 @@ export function parseAlerts(v: unknown): AlertSettings {
     fertilityTime: v.fertilityTime,
     showDetails: v.showDetails,
     cycles,
-    dispositions,
+    dispositions: legacySingleDay
+      ? dispositions.filter((d) => !d.key.startsWith('cycle-') || d.key.split(':').length === 3)
+      : dispositions,
   };
 }
 export type AlertForecast = {
@@ -371,26 +400,32 @@ export function alertOccurrences(journal: Journal, today: Day, horizon = 30): Al
       }
     }
     for (const anchor of anchors) {
-      const date = addDays(anchor, plan.day - 1);
       const previousCount = result.length;
-      add({
-        id: plan.id,
-        key: `${plan.id}:${anchor}`,
-        anchor,
-        date,
-        time: plan.time,
-        title: plan.title,
-        body: 'Open your journal to review your saved reminder.',
-        notes: plan.notes,
-        kind: 'cycle',
-        expires:
-          plan.basis === 'treatment' && plan.repeat
-            ? expiry(anchor, plan.interval! - 1)
-            : expiry(anchor, 365),
-      });
+      for (const day of plan.days) {
+        const date = addDays(anchor, day - 1);
+        add({
+          id: plan.id,
+          key: `${plan.id}:${day}:${anchor}`,
+          anchor,
+          date,
+          time: plan.time,
+          title: plan.title,
+          body: 'Open your journal to review your saved reminder.',
+          notes: plan.notes,
+          kind: 'cycle',
+          expires:
+            plan.basis === 'treatment' && plan.repeat
+              ? expiry(anchor, plan.interval! - 1)
+              : expiry(anchor, 365),
+        });
+      }
       // Keep the first future occurrence beyond the delivery horizon so the
       // scheduler can request renewal and the screen can distinguish it from queued.
-      if (date > addDays(today, horizon) && result.length > previousCount) break;
+      if (
+        addDays(anchor, Math.min(...plan.days) - 1) > addDays(today, horizon) &&
+        result.length > previousCount
+      )
+        break;
     }
   }
   return result.sort(
@@ -426,7 +461,7 @@ export function disposeAlert(
   const retained = settings.dispositions.filter((d) => {
     if (d.key === key) return false;
     const anchor = d.key.slice(-10),
-      id = d.key.slice(0, -11);
+      id = d.key.split(':')[0]!;
     if (id.startsWith('alert-')) return anchor === lastStart;
     const plan = settings.cycles.find((p) => p.id === id);
     if (!plan) return false;

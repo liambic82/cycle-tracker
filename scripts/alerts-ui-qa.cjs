@@ -3,7 +3,7 @@ const { chromium } = require(process.env.TRIFELLE_PLAYWRIGHT_MODULE || 'playwrig
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const output = path.resolve('artifacts/qa/alerts');
+const output = path.resolve('artifacts/qa/alerts-033');
 (async () => {
   fs.mkdirSync(output, { recursive: true });
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -18,8 +18,10 @@ const output = path.resolve('artifacts/qa/alerts');
         viewport: { width, height: 900 },
         colorScheme: mode,
         reducedMotion: 'reduce',
+        timezoneId: 'America/New_York',
       });
       const page = await context.newPage();
+      await page.clock.setFixedTime(new Date('2026-12-06T12:00:00-05:00'));
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       const button = (name) => page.getByRole('button', { name, exact: true });
@@ -112,22 +114,46 @@ const output = path.resolve('artifacts/qa/alerts');
       await click('Add cycle-day reminder');
       await field('Reminder title').fill('Fictional day 14 plan');
       await field('Private reminder notes').fill('Fictional private notes\nFollow my own plan.');
-      await field('Cycle day (1–366)').fill('0');
+      await field('Remind me on days').fill('0');
       await click('Save cycle-day reminder');
       await page.getByRole('alert').waitFor();
-      await field('Cycle day (1–366)').fill('14');
+      await field('Remind me on days').fill('14, 29');
       await click('Cancel changes');
       await click('Keep editing');
       assert.equal(await field('Reminder title').inputValue(), 'Fictional day 14 plan');
       assert.match(await field('Private reminder notes').inputValue(), /private notes/);
+      assert.match(await page.getByRole('dialog').innerText(), /One start is enough/);
+      assert.equal(await field('Remind me on days').inputValue(), '14, 29');
       await inspect('cycle-form');
       await click('Save cycle-day reminder');
       await click('Edit cycle reminder: Fictional day 14 plan');
       await page
-        .getByRole('radio', { name: 'Follow a chosen treatment start date', exact: true })
+        .getByRole('radio', { name: 'Choose day 1 from my treatment plan', exact: true })
         .click();
-      await field('Treatment interval in days (1–366)').fill('28');
+      assert.equal(await field('Day 1 date (YYYY-MM-DD)').inputValue(), '');
+      await click('Save cycle-day reminder');
+      assert.match(await page.getByRole('alert').innerText(), /date your plan counts as day 1/);
+      await field('Day 1 date (YYYY-MM-DD)').fill('2026-12-01');
+      await field('Repeat every how many days?').fill('28');
+      await click('Save cycle-day reminder');
+      assert.match(await page.getByRole('alert').innerText(), /must include day 29/);
+      await field('Repeat every how many days?').fill('30');
+      await page.getByRole('radio', { name: 'Follow recorded period starts', exact: true }).click();
+      await page
+        .getByRole('radio', { name: 'Choose day 1 from my treatment plan', exact: true })
+        .click();
+      assert.equal(await field('Day 1 date (YYYY-MM-DD)').inputValue(), '2026-12-01');
+      assert.match(await page.getByRole('dialog').innerText(), /Day 14 · Dec 14, 2026 at 09:00/);
+      assert.match(await page.getByRole('dialog').innerText(), /Day 29 · Dec 29, 2026 at 09:00/);
       await inspect('treatment-form');
+      await click('Save cycle-day reminder');
+      await click('Edit cycle reminder: Fictional day 14 plan');
+      assert.equal(await field('Remind me on days').inputValue(), '14, 29');
+      assert.equal(await field('Repeat every how many days?').inputValue(), '30');
+      await page
+        .getByRole('checkbox', { name: 'Repeat this treatment schedule', exact: true })
+        .click();
+      await inspect('treatment-once');
       await click('Save cycle-day reminder');
       await click('Pause cycle reminder: Fictional day 14 plan');
       await click('Resume cycle reminder: Fictional day 14 plan');

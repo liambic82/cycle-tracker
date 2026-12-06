@@ -89,7 +89,7 @@ export interface Entry {
 }
 
 export interface Journal {
-  version: 11;
+  version: 12;
   medications: Medication[];
   medicalRecords: MedicalRecord[];
   personalReminders: PersonalReminder[];
@@ -122,7 +122,7 @@ export function emptyEntry(): Entry {
 
 export function emptyJournal(today: Day): Journal {
   return {
-    version: 11,
+    version: 12,
     medications: [],
     medicalRecords: [],
     personalReminders: [],
@@ -268,7 +268,8 @@ export function parseJournal(value: unknown): Journal {
         value.version === 8 ||
         value.version === 9 ||
         value.version === 10 ||
-        value.version === 11) &&
+        value.version === 11 ||
+        value.version === 12) &&
       validDay(value.selectedDate),
   );
   // Pre-0.4 backups have no preferences. Their entries and labels stay unchanged.
@@ -355,7 +356,7 @@ export function parseJournal(value: unknown): Journal {
   ]);
   assert([...medications, ...personalReminders].every((p) => !alertIds.has(p.id)));
   return {
-    version: 11,
+    version: 12,
     personalReminders,
     medicalRecords: value.version >= 8 ? parseMedicalRecords(value.medicalRecords) : [],
     medications,

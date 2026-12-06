@@ -1,6 +1,6 @@
 # Android store build and reviewer handoff
 
-Updated December 4, 2026. These commands build locally; none upload to Play. Current preview and verified store artifacts are **0.32.1 / code 40**. The [Android compatibility record](android-compatibility-2026-12-04.md) identifies the current upload AAB, local APK and AAB-generated universal APK, their hashes and bounded emulator checks. The preview ARM64 APK remains the existing logo-shortcut handoff. Older examples below retain their original versioned filenames; use current filenames for a new handoff. All remain pre-release versions.
+Updated December 6, 2026. These commands build locally; none upload to Play. Current preview is **0.33.0 / code 41**; the last verified store artifacts remain **0.32.1 / code 40** and must be rebuilt before submitting the new reminder changes. The [Android compatibility record](android-compatibility-2026-12-04.md) identifies the current upload AAB, local APK and AAB-generated universal APK, their hashes and bounded emulator checks. The current preview adds multiple reminder days and clearer day 1 setup; see [the focused checks](reminder-days-2026-12-06.md). Older examples below retain their original versioned filenames; use current filenames for a new handoff. All remain pre-release versions.
 
 ## Identities and signing
 

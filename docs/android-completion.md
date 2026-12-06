@@ -1,5 +1,7 @@
 # Android completion and test handoff
 
+**December 6 reminder feedback — 0.33.0 / build 41:** multi-day reminders and clearer day 1/date preview are implemented within the existing Alerts form. Domain/storage checks, production JavaScript exports, 22 browser checks and the signed ARM64 artifact audit pass. The verified APK is in the configured testing folder. [Focused phone checks and backup compatibility](reminder-days-2026-12-06.md) · [Exact validation](validation.md#multiple-reminder-days-and-clearer-setup--december-6-2026). Existing reminders migrate to format 12; no new physical-phone delivery pass is inferred. The store bundle remains the previously tested 0.32.1 artifact pending a rebuild.
+
 **December 4 release-preparation update:** local device-specific split installation, exact journal/backup retention, cold reopen and production privacy checks pass on Android 8 and Android 15/16 KB emulators. App version stays **0.32.1 / code 40**. [Evidence](play-split-installation-2026-12-04.md) · [Submission handoff](play-submission-handoff.md) · [Pending Play/phone checks](play-installation-checklist.md). Live Console inspection confirms the personal account and missing Trifelle entry; business verification, public policy hosting, signing recovery, trader/terms declarations and actual Play delivery remain open. The owner selected 9.99 and broad feasible availability, with USD assumed as the base currency. No new phone pass is inferred.
 
 ## Current development handoff — December 4, 2026
