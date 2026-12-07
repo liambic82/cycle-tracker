@@ -2,6 +2,14 @@ import { PDFDocument, degrees, drawLinesOfText, rgb, type PDFFont } from 'pdf-li
 import fontkit from '@pdf-lib/fontkit';
 import type { DoctorReport } from './report.ts';
 import {
+  checkReportText,
+  cleanReportText,
+  reportTextClusters,
+  reportTextRuns,
+  type ReportFontKey,
+  type ReportFallbackKey,
+} from './reportText.ts';
+import {
   endReportPdfTag,
   reportPdfTags,
   type ReportPdfArtifact,
@@ -26,7 +34,13 @@ export type PdfLine = {
   artifact?: ReportPdfArtifact;
 };
 export type PdfLayout = { pages: PdfLine[][]; roles: ReportPdfRole[] };
-const clean = (text: string) => text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ');
+const clean = cleanReportText;
+type EmbeddedFallbacks = Partial<Record<ReportFallbackKey, PDFFont>>;
+export type ReportFontBytes = {
+  regular: Uint8Array;
+  bold: Uint8Array;
+  fallbacks?: Partial<Record<ReportFallbackKey, Uint8Array>>;
+};
 
 // Each cache belongs to one export, never to the journal/session. Bound both
 // entry count and retained text; long, mostly unique notes must not grow it.
@@ -50,12 +64,18 @@ function textCache<T>(calculate: (text: string) => T): (text: string) => T {
 }
 
 type TextMeasurer = Pick<PDFFont, 'widthOfTextAtSize'>;
-function measuredFont(font: PDFFont): TextMeasurer {
+function measuredFont(font: PDFFont, strong: boolean, fallbacks: EmbeddedFallbacks): TextMeasurer {
   // Keep whole-string shaping (ligatures/combining characters included).
   // Summing cached character or word widths can change line breaks.
   const measure = textCache((key: string) => {
     const separator = key.indexOf(':');
-    return font.widthOfTextAtSize(key.slice(separator + 1), Number(key.slice(0, separator)));
+    const size = Number(key.slice(0, separator));
+    return reportTextRuns(key.slice(separator + 1), strong).reduce((width, run) => {
+      const face = run.font === 'regular' || run.font === 'bold' ? font : fallbacks[run.font];
+      if (!face)
+        throw new Error('A report font could not be loaded. Reopen the app and try again.');
+      return width + face.widthOfTextAtSize(run.text, size);
+    }, 0);
   });
   return { widthOfTextAtSize: (text, size) => measure(`${size}:${text}`) };
 }
@@ -82,7 +102,7 @@ export function wrapReportText(
       if (line.trimEnd()) lines.push(line.trimEnd());
       line = '';
       if (!word.trim()) continue;
-      for (const character of word) {
+      for (const character of reportTextClusters(word)) {
         if (font.widthOfTextAtSize(line + character, size) > width && line) {
           lines.push(line);
           line = '';
@@ -99,14 +119,14 @@ function* layoutSteps(
   report: DoctorReport,
   regular: PDFFont,
   bold: PDFFont,
+  fallbacks: EmbeddedFallbacks = {},
 ): Generator<void, PdfLayout> {
   const pages: PdfLine[][] = [];
   const roles: ReportPdfRole[] = [];
   let page: PdfLine[],
     y = 0;
-  const supported = new Set(regular.getCharacterSet());
-  const regularMeasure = measuredFont(regular),
-    boldMeasure = measuredFont(bold);
+  const regularMeasure = measuredFont(regular, false, fallbacks),
+    boldMeasure = measuredFont(bold, true, fallbacks);
   const newPage = () => {
     if (pages.length >= 200)
       throw new Error('This PDF would be too long. Choose a shorter date range or fewer sections.');
@@ -135,12 +155,6 @@ function* layoutSteps(
     after = 6,
     role: ReportPdfRole = 'P',
   ) => {
-    for (const character of clean(text).replaceAll('\n', '')) {
-      if (!supported.has(character.codePointAt(0)!))
-        throw new Error(
-          'This report contains a character the PDF font cannot display. Try excluding the affected section; your journal is unchanged. CSV export preserves the original text.',
-        );
-    }
     const lineHeight = size * 1.45;
     const lines = wrapReportText(
       text,
@@ -205,8 +219,15 @@ function* layoutSteps(
   return { pages, roles };
 }
 
-export function layoutReport(report: DoctorReport, regular: PDFFont, bold: PDFFont): PdfLayout {
-  const steps = layoutSteps(report, regular, bold);
+export function layoutReport(
+  report: DoctorReport,
+  regular: PDFFont,
+  bold: PDFFont,
+  fallbacks: EmbeddedFallbacks = {},
+): PdfLayout {
+  const check = checkReportText(report);
+  if (check.warning) throw new Error(check.warning);
+  const steps = layoutSteps(report, regular, bold, fallbacks);
   let step = steps.next();
   while (!step.done) step = steps.next();
   return step.value;
@@ -214,7 +235,7 @@ export function layoutReport(report: DoctorReport, regular: PDFFont, bold: PDFFo
 
 export async function createReportPdf(
   report: DoctorReport,
-  fonts: { regular: Uint8Array; bold: Uint8Array },
+  fonts: ReportFontBytes,
   isActive: () => boolean = () => true,
 ): Promise<Uint8Array> {
   let lastPause = Date.now();
@@ -227,6 +248,9 @@ export async function createReportPdf(
     }
   };
   await checkpoint(true);
+  const check = checkReportText(report);
+  if (check.warning) throw new Error(check.warning);
+  await checkpoint();
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   pdf.setTitle('Trifelle - Doctor summary', { showInWindowTitleBar: true });
@@ -236,7 +260,15 @@ export async function createReportPdf(
   pdf.setCreator('Trifelle');
   const regular = await pdf.embedFont(fonts.regular, { subset: true });
   const bold = await pdf.embedFont(fonts.bold, { subset: true });
-  const steps = layoutSteps(report, regular, bold);
+  const fallbacks: EmbeddedFallbacks = {};
+  for (const key of check.fallbacks) {
+    await checkpoint(true);
+    const bytes = fonts.fallbacks?.[key];
+    if (!bytes) throw new Error('A report font could not be loaded. Reopen the app and try again.');
+    fallbacks[key] = await pdf.embedFont(bytes, { subset: true });
+  }
+  const faces: Partial<Record<ReportFontKey, PDFFont>> = { regular, bold, ...fallbacks };
+  const steps = layoutSteps(report, regular, bold, fallbacks);
   let step = steps.next();
   while (!step.done) {
     await checkpoint();
@@ -244,32 +276,47 @@ export async function createReportPdf(
   }
   const layout = step.value;
   const tags = reportPdfTags(pdf, layout.roles);
-  const encodeRegular = textCache((text) => regular.encodeText(text));
-  const encodeBold = textCache((text) => bold.encodeText(text));
+  const encoders = new Map(
+    Object.entries(faces).map(([key, font]) => [
+      key,
+      textCache((text: string) => font!.encodeText(text)),
+    ]),
+  );
   for (const [index, lines] of layout.pages.entries()) {
     await checkpoint();
     const page = pdf.addPage([WIDTH, HEIGHT]);
     const beginTag = tags.page(page);
-    // Reuse two page font resources and already-shaped strings. drawText's
+    // Reuse page font resources and already-shaped strings. drawText's
     // convenience path creates another resource and reshapes every repeated line.
-    const regularKey = page.node.newFontDictionary(regular.name, regular.ref);
-    const boldKey = page.node.newFontDictionary(bold.name, bold.ref);
-    const draw = (line: PdfLine) =>
-      page.pushOperators(
-        beginTag(line.tag, line.artifact),
-        ...drawLinesOfText([(line.bold ? encodeBold : encodeRegular)(line.text)], {
-          x: line.x,
-          y: line.y,
-          size: line.size,
-          font: line.bold ? boldKey : regularKey,
-          color: line.muted ? MUTED : line.bold ? PLUM : INK,
-          rotate: degrees(0),
-          xSkew: degrees(0),
-          ySkew: degrees(0),
-          lineHeight: 24,
-        }),
-        endReportPdfTag(),
-      );
+    const resources = new Map(
+      Object.entries(faces).map(([key, font]) => [
+        key,
+        page.node.newFontDictionary(font!.name, font!.ref),
+      ]),
+    );
+    const draw = (line: PdfLine) => {
+      page.pushOperators(beginTag(line.tag, line.artifact));
+      let x = line.x;
+      const runs = reportTextRuns(line.text, line.bold);
+      for (const [runIndex, run] of runs.entries()) {
+        page.pushOperators(
+          ...drawLinesOfText([encoders.get(run.font)!(run.text)], {
+            x,
+            y: line.y,
+            size: line.size,
+            font: resources.get(run.font)!,
+            color: line.muted ? MUTED : line.bold ? PLUM : INK,
+            rotate: degrees(0),
+            xSkew: degrees(0),
+            ySkew: degrees(0),
+            lineHeight: 24,
+          }),
+        );
+        if (runIndex < runs.length - 1)
+          x += faces[run.font]!.widthOfTextAtSize(run.text, line.size);
+      }
+      page.pushOperators(endReportPdfTag());
+    };
     page.pushOperators(beginTag(undefined));
     page.drawLine({
       start: { x: MARGIN, y: HEIGHT - MARGIN + 12 },

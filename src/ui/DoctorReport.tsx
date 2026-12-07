@@ -1,5 +1,5 @@
 import { ScreenHeading } from './ScreenHeading';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Switch, Text, View } from 'react-native';
 import { ArrowLeft, FileText } from 'lucide-react-native';
 import type { Journal } from '../domain/journal';
@@ -14,6 +14,7 @@ import {
 } from '../domain/report';
 import { SEXUAL_HEALTH_FIELDS, SEXUAL_HEALTH_LABELS } from '../domain/sexualHealth';
 import { exportDoctorReport } from '../data/reportExport';
+import { checkReportText } from '../domain/reportText';
 import { MedicationField } from './MedicationForm';
 import { Button } from './components';
 import { useTheme } from './theme';
@@ -37,6 +38,7 @@ export function DoctorReport({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const characterWarning = useMemo(() => (report ? checkReportText(report).warning : ''), [report]);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -57,7 +59,7 @@ export function DoctorReport({
     }
   };
   const download = async () => {
-    if (!report || busy) return;
+    if (!report || busy || characterWarning) return;
     setBusy(true);
     setError('');
     setMessage('');
@@ -121,6 +123,12 @@ export function DoctorReport({
             encrypted. Review it before choosing where to save or share it.
           </Text>
         </View>
+        {!!characterWarning && (
+          <Text accessibilityRole="alert" style={[common.error, common.readable]}>
+            {characterWarning}
+          </Text>
+        )}
+        {feedback}
         {report.sections.map((section) => (
           <View key={section.title} style={[common.card, { gap: 12 }]}>
             <Text accessibilityRole="header" style={common.heading}>
@@ -145,11 +153,11 @@ export function DoctorReport({
             ))}
           </View>
         ))}
-        {feedback}
         <Button
           icon={FileText}
           label="Export readable PDF"
           busy={busy}
+          disabled={!!characterWarning}
           onPress={() => void download()}
         />
         <Button secondary label="Back to Your data" disabled={busy} onPress={close} />
@@ -234,8 +242,8 @@ export function DoctorReport({
       <Text style={common.small}>
         Reports use recorded data only. Medical records include dated records in this range plus
         undated history; attachment contents are excluded. No clinical interpretation or suggested
-        questions are generated. Some scripts and emoji are not supported in PDF yet; an unsupported
-        character stops export without changing your journal.
+        questions are generated. The preview identifies text the PDF cannot display, including
+        unsupported scripts or emoji sequences. CSV preserves the original text.
       </Text>
       {feedback}
       <Button label="Preview doctor summary" icon={FileText} onPress={preview} />

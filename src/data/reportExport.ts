@@ -5,6 +5,7 @@ import * as Sharing from 'expo-sharing';
 import { randomUUID } from 'expo-crypto';
 import { createReportPdf } from '../domain/reportPdf';
 import type { DoctorReport } from '../domain/report';
+import { checkReportText, type ReportFallbackKey } from '../domain/reportText';
 
 export function clearReportExportCache() {
   if (Platform.OS === 'web') return;
@@ -27,11 +28,23 @@ export async function exportDoctorReport(
   report: DoctorReport,
   isActive: () => boolean,
 ): Promise<void> {
+  if (!isActive()) return;
+  const check = checkReportText(report);
+  if (check.warning) throw new Error(check.warning);
   const [regular, bold] = await Promise.all([
     fontBytes(require('../../assets/fonts/NotoSans-Regular.ttf')),
     fontBytes(require('../../assets/fonts/NotoSans-Bold.ttf')),
   ]);
-  const bytes = await createReportPdf(report, { regular, bold }, isActive);
+  const fallbacks: Partial<Record<ReportFallbackKey, Uint8Array>> = {};
+  for (const key of check.fallbacks) {
+    if (!isActive()) return;
+    fallbacks[key] = await fontBytes(
+      key === 'cjk'
+        ? require('../../assets/fonts/NotoSansCJKjp-Regular.ttf')
+        : require('../../assets/fonts/NotoSansSymbols2-Regular.ttf'),
+    );
+  }
+  const bytes = await createReportPdf(report, { regular, bold, fallbacks }, isActive);
   // A lock/navigation during generation must not unexpectedly open a share sheet afterward.
   if (!isActive()) return;
   const filename = `cycle-doctor-summary-${report.from}-to-${report.through}.pdf`;

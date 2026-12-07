@@ -1,5 +1,9 @@
 # Android preview testing
 
+## 0.34.0 PDF character support
+
+Follow the [focused PDF phone checks](pdf-characters-2026-12-06.md#focused-phone-checks), including offline multilingual export, clear unsupported-text warnings, excluded notes, ordinary/long reports, TalkBack with a named PDF reader and cancellation. Journal format 12 is unchanged. Clover is testing 0.33.0 separately; no new phone result is recorded.
+
 ## 0.33.0 multiple reminder days and day 1 setup
 
 Follow the [focused reminder checks](reminder-days-2026-12-06.md#focused-phone-checks), including an existing reminder after update, days 14 and 29 in one plan, clear missing-date/short-interval errors, one recorded period start, independent snooze/dismissal and actual phone delivery/cancellation. Back up first; new format-12 backups require 0.33.0+. A displayed date is not a delivery result. Physical Pixel/Samsung results remain pending.

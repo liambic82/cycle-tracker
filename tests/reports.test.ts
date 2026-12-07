@@ -265,7 +265,9 @@ test('oversized reports reject without silently dropping selected content', () =
 const fonts = Promise.all([
   readFile(new URL('../assets/fonts/NotoSans-Regular.ttf', import.meta.url)),
   readFile(new URL('../assets/fonts/NotoSans-Bold.ttf', import.meta.url)),
-]).then(([regular, bold]) => ({ regular, bold }));
+  readFile(new URL('../assets/fonts/NotoSansSymbols2-Regular.ttf', import.meta.url)),
+  readFile(new URL('../assets/fonts/NotoSansCJKjp-Regular.ttf', import.meta.url)),
+]).then(([regular, bold, symbols, cjk]) => ({ regular, bold, fallbacks: { symbols, cjk } }));
 async function embedded() {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);

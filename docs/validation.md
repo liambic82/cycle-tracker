@@ -1,5 +1,11 @@
 # Validation record
 
+## PDF character support — December 6, 2026
+
+**0.34.0 / code 42 / journal format 12 unchanged.** `pnpm check` passes **384 tests**, production JavaScript exports pass for web/Android/iOS, and **13 browser checks** pass at narrow light, dark and desktop widths. PDF.js verifies 150 fictional pages; MuPDF verifies text and Poppler/MuPDF renders were inspected. Regression tests catch invisible subset glyphs by comparing actual outlines. [Detailed scope, method, character limits and pending phone checks](pdf-characters-2026-12-06.md). This is not a physical-device or native iOS result.
+
+The signed ARM64 preview is **72,889,632 bytes**, SHA-256 `0f199fd847e60d125f8f69c60a1f48eedf851208f04c186a3f251102345858e7`. Package/signature/permission/16 KB alignment checks pass; all four fonts match their bundled source files and complete fallback licenses are present. The configured testing-folder copy has the same checksum. No 0.34.0 native emulator or physical-phone export is claimed. Browser evidence uses fictional sample records only.
+
 ## Multiple reminder days and clearer setup — December 6, 2026
 
 **0.33.0 / code 41 / journal format 12.** [Behavior, migration and phone checklist](reminder-days-2026-12-06.md). `pnpm check` passes **375 tests**, including encrypted version-11 backup migration, multi-day backup restore and preserved reminder IDs/dispositions. Production web, Android and iOS JavaScript exports pass. The updated browser harness passes **22 checks** at 320-pixel light, 390-pixel dark and 1280-pixel desktop sizes, covering comma-separated days, day 1/interval errors, mode-switch date retention, visible date arithmetic, save/reopen, independent checkbox semantics, named fields, no horizontal overflow and enlarged text. Representative phone screenshots were inspected. This does not establish native TalkBack or phone delivery.

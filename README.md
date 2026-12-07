@@ -14,6 +14,8 @@ The [October 9 source review](docs/source-review-2026-10-09.md) incorporates all
 
 ## Current Android test build
 
+**Preview 0.34.0 / code 42** expands offline doctor-summary PDF support to Chinese characters, Japanese kana, Korean Hangul and more symbols. The preview identifies unsupported text before export and points to the affected record. [Scope, limits and phone checks](docs/pdf-characters-2026-12-06.md). Journal format 12 is unchanged; Clover’s planned 0.33.0 testing remains pending. The last verified Play bundle remains 0.32.1.
+
 **Preview 0.33.0 / code 41** supports several cycle days in one reminder, such as 14 and 29. The existing Alerts form explains day 1, shows upcoming dates before saving, and makes clear that one recorded period start is enough for custom reminders. Existing reminders migrate without changing their delivery-switch IDs. [Behavior and phone checklist](docs/reminder-days-2026-12-06.md). Back up first; new format-12 backups need 0.33.0+. The verified Play bundle remains the earlier 0.32.1 artifact until a new store candidate is built.
 
 **December 4 Play preparation:** the unchanged 0.32.1 AAB's device-specific split APKs pass installation and exact journal/backup retention checks on Android 8 and Android 15/16 KB emulators. Current public-policy packaging and the [submission handoff](docs/play-submission-handoff.md) are ready; [actual Play/phone tests](docs/play-installation-checklist.md), business/account verification, hosting and signing recovery remain open. No new preview APK or public release is included.
