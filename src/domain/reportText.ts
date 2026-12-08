@@ -53,23 +53,62 @@ export function reportTextRuns(text: string, bold = false) {
   return runs;
 }
 
-function* reportFields(report: DoctorReport) {
+export type ReportTextTarget =
+  | { kind: 'details' }
+  | { kind: 'section'; sectionIndex: number; field: 'title' | 'explanation' }
+  | { kind: 'block'; sectionIndex: number; blockIndex: number; paragraphIndex: number | null };
+
+export type ReportTextIssue = {
+  location: string;
+  target: ReportTextTarget;
+  characters: string[];
+  moreCharacters: number;
+  description: string;
+};
+
+function* reportFields(report: DoctorReport): Generator<{
+  location: string;
+  text: string;
+  bold: boolean;
+  target: ReportTextTarget;
+}> {
   yield {
     location: 'Report details',
     text: [report.from, report.through, report.generatedOn, ...report.included].join(' '),
     bold: false,
+    target: { kind: 'details' },
   };
-  for (const section of report.sections) {
-    yield { location: section.title, text: section.title, bold: true };
-    yield { location: section.title, text: section.explanation, bold: false };
+  for (const [sectionIndex, section] of report.sections.entries()) {
+    yield {
+      location: section.title,
+      text: section.title,
+      bold: true,
+      target: { kind: 'section', sectionIndex, field: 'title' },
+    };
+    yield {
+      location: section.title,
+      text: section.explanation,
+      bold: false,
+      target: { kind: 'section', sectionIndex, field: 'explanation' },
+    };
     for (const [index, block] of section.blocks.entries()) {
       const heading = cleanReportText(block.heading)
         .replace(/[\p{C}]/gu, '')
         .slice(0, 70);
       const location = `${section.title}, record ${index + 1}${heading ? ` (${heading})` : ''}`;
-      yield { location, text: block.heading, bold: true };
+      yield {
+        location,
+        text: block.heading,
+        bold: true,
+        target: { kind: 'block', sectionIndex, blockIndex: index, paragraphIndex: null },
+      };
       for (const [paragraph, text] of block.paragraphs.entries())
-        yield { location: `${location}, paragraph ${paragraph + 1}`, text, bold: false };
+        yield {
+          location: `${location}, paragraph ${paragraph + 1}`,
+          text,
+          bold: false,
+          target: { kind: 'block', sectionIndex, blockIndex: index, paragraphIndex: paragraph },
+        };
     }
   }
 }
@@ -77,14 +116,14 @@ function* reportFields(report: DoctorReport) {
 export type ReportTextCheck = {
   warning: string;
   fallbacks: ReportFallbackKey[];
+  issues: ReportTextIssue[];
 };
 
 // Examine only the already-filtered report. No health text is cached or logged.
 // Coverage is generated from the bundled fonts and checked against them in tests.
 export function checkReportText(report: DoctorReport): ReportTextCheck {
   const fallbacks = new Set<ReportFallbackKey>();
-  const issues: string[] = [];
-  let affected = 0;
+  const issues: ReportTextIssue[] = [];
   for (const field of reportFields(report)) {
     const missing = new Set<string>();
     for (const cluster of reportTextClusters(cleanReportText(field.text).replaceAll('\n', ''))) {
@@ -93,8 +132,6 @@ export function checkReportText(report: DoctorReport): ReportTextCheck {
       else if (font === 'cjk' || font === 'symbols') fallbacks.add(font);
     }
     if (!missing.size) continue;
-    affected++;
-    if (issues.length >= 5) continue;
     const characters = [...missing].slice(0, 5).map((cluster) => {
       const codes = [...cluster]
         .map((c) => `U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`)
@@ -102,14 +139,20 @@ export function checkReportText(report: DoctorReport): ReportTextCheck {
       const visible = /[\p{C}\p{Mark}]/u.test(cluster) ? '' : `“${cluster}” `;
       return `${visible}(${codes})`;
     });
-    issues.push(
-      `${field.location}: ${characters.join(', ')}${missing.size > 5 ? ', and more' : ''}.`,
-    );
+    issues.push({
+      location: field.location,
+      target: field.target,
+      characters,
+      moreCharacters: Math.max(0, missing.size - characters.length),
+      description: `${field.location}: ${characters.join(', ')}${missing.size > 5 ? ', and more' : ''}.`,
+    });
   }
+  const displayed = issues.slice(0, 5);
   return {
     fallbacks: [...fallbacks],
-    warning: affected
-      ? `This PDF cannot display some characters or sequences.\n${issues.join('\n')}${affected > issues.length ? `\n${affected - issues.length} more affected text fields.` : ''}\nChange report choices to exclude the affected section, or use CSV to keep the original text. Your journal is unchanged.`
+    issues,
+    warning: issues.length
+      ? `This PDF cannot display some characters or sequences.\n${displayed.map((issue) => issue.description).join('\n')}${issues.length > displayed.length ? `\n${issues.length - displayed.length} more affected text fields.` : ''}\nChange report choices to exclude the affected section, or use CSV to keep the original text. Your journal is unchanged.`
       : '',
   };
 }

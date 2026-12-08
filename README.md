@@ -14,6 +14,8 @@ The [October 9 source review](docs/source-review-2026-10-09.md) incorporates all
 
 ## Current Android test build
 
+**Preview 0.35.0 / code 43** implements the approved doctor-summary review: collapsed phone sections, a desktop section index, 20-item previews, reachable export and direct links to affected text. Paging never removes selected content from the PDF. [Scope, verification and phone checks](docs/doctor-summary-review-2026-12-08.md). Journal format 12 is unchanged.
+
 **Preview 0.34.0 / code 42** expands offline doctor-summary PDF support to Chinese characters, Japanese kana, Korean Hangul and more symbols. The preview identifies unsupported text before export and points to the affected record. [Scope, limits and phone checks](docs/pdf-characters-2026-12-06.md). Journal format 12 is unchanged; Clover’s planned 0.33.0 testing remains pending. The last verified Play bundle remains 0.32.1.
 
 **Preview 0.33.0 / code 41** supports several cycle days in one reminder, such as 14 and 29. The existing Alerts form explains day 1, shows upcoming dates before saving, and makes clear that one recorded period start is enough for custom reminders. Existing reminders migrate without changing their delivery-switch IDs. [Behavior and phone checklist](docs/reminder-days-2026-12-06.md). Back up first; new format-12 backups need 0.33.0+. The verified Play bundle remains the earlier 0.32.1 artifact until a new store candidate is built.

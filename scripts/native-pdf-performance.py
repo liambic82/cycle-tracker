@@ -43,21 +43,15 @@ for label, value in [
     q.shell('input keycombination 113 29')
     q.text(value)
 q.tap('Preview doctor summary', scroll=True)
-q.find('Review your doctor summary', scroll=True, up=True)
-for _ in range(60):
-    found = q.hits(q.dump(), 'Export readable PDF')
-    if any(q.box(n)[3] - q.box(n)[1] >= 35 and 60 <= q.box(n)[1] and q.box(n)[3] <= 1800 for n in found):
-        break
-    q.shell('input swipe 360 1500 360 400 100')
-else:
-    raise RuntimeError('Could not reach the end of the fictional report')
+q.find('Doctor summary', scroll=True, up=True)
+q.find('Export PDF')
 
 result = {'version': version, 'apkSha256': q.INSTALLED_SHA, 'fixture': 'attachments',
           'from': (date.fromisoformat(today) - timedelta(days=365)).isoformat(),
           'through': today, 'fileReadyObservedSeconds': [], 'bytes': []}
 for run in range(args.samples):
     before = paths()
-    start = q.tap('Export readable PDF', scroll=True)
+    start = q.tap('Export PDF', scroll=True)
     while time.perf_counter() - start < 120:
         created = paths() - before
         assert len(created) <= 1
@@ -73,7 +67,7 @@ for run in range(args.samples):
                 print(json.dumps({'run': run + 1, 'seconds': elapsed, 'bytes': len(raw)}), flush=True)
                 q.find('Sharing', contains=True)
                 q.shell('input keyevent 4')
-                q.find('Export readable PDF', scroll=True)
+                q.find('Export PDF', scroll=True)
                 break
         time.sleep(.1)
     else:
@@ -82,13 +76,14 @@ for run in range(args.samples):
 if args.cancel:
     before = paths()
     lock = q.find('Lock journal')
-    start = q.tap('Export readable PDF', scroll=True)
+    start = q.tap('Export PDF', scroll=True)
     time.sleep(.2)
     q.tap_node(lock)
     q.find('Unlock journal', scroll=True)
     result['lockUiObservedSeconds'] = round(time.perf_counter() - start, 3)
-    # Longer than the baseline generation: no delayed share/file after lock.
-    time.sleep(20)
+    # Observe beyond this run's measured generation, including slower QA hosts.
+    result['cancelObservationSeconds'] = max(20, max(result['fileReadyObservedSeconds']) + 5)
+    time.sleep(result['cancelObservationSeconds'])
     assert paths() == before, 'Cancelled report left a new readable file'
     q.find('Unlock journal', scroll=True)
     result['cancelledWithoutFileOrShare'] = True

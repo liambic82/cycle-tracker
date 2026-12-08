@@ -1,6 +1,6 @@
 import { ScreenHeading } from './ScreenHeading';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Switch, Text, View } from 'react-native';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Keyboard, Switch, Text, View } from 'react-native';
 import { ArrowLeft, FileText } from 'lucide-react-native';
 import type { Journal } from '../domain/journal';
 import { toDay } from '../domain/dates';
@@ -15,6 +15,8 @@ import {
 import { SEXUAL_HEALTH_FIELDS, SEXUAL_HEALTH_LABELS } from '../domain/sexualHealth';
 import { exportDoctorReport } from '../data/reportExport';
 import { checkReportText } from '../domain/reportText';
+import { DoctorReportReview } from './DoctorReportReview';
+import { ScreenActionsContext } from './ScreenActionsContext';
 import { MedicationField } from './MedicationForm';
 import { Button } from './components';
 import { useTheme } from './theme';
@@ -38,12 +40,22 @@ export function DoctorReport({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const characterWarning = useMemo(() => (report ? checkReportText(report).warning : ''), [report]);
+  const check = useMemo(() => (report ? checkReportText(report) : null), [report]);
+  const layout = useContext(ScreenActionsContext);
+  const generation = useRef(0);
   const active = useRef(true);
+  const visible = layout?.isActive() ?? true;
+  useEffect(() => {
+    if (!visible) {
+      generation.current++;
+      setBusy(false);
+    }
+  }, [visible]);
   useEffect(() => {
     active.current = true;
     return () => {
       active.current = false;
+      generation.current++;
     };
   }, []);
   const preview = () => {
@@ -58,26 +70,45 @@ export function DoctorReport({
       setError(err instanceof Error ? err.message : 'Unable to prepare this report.');
     }
   };
-  const download = async () => {
-    if (!report || busy || characterWarning) return;
+  const changeChoices = useCallback(() => {
+    generation.current++;
+    setBusy(false);
+    setReport(null);
+    setMessage('');
+    setError('');
+    onViewChange();
+  }, [onViewChange]);
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (report) changeChoices();
+      else close();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [report, changeChoices, close]);
+  const download = useCallback(async () => {
+    if (!report || busy || check?.warning) return;
+    const request = ++generation.current;
+    const current = () => active.current && request === generation.current;
+    const allowed = () => current() && (layout?.isActive() ?? true);
     setBusy(true);
     setError('');
     setMessage('');
     try {
-      await exportDoctorReport(report, () => active.current);
-      if (active.current)
+      await exportDoctorReport(report, allowed);
+      if (allowed())
         setMessage(
           'PDF export opened. Check your downloads or the destination you selected. Cancelling sharing does not save a copy there.',
         );
     } catch (err) {
-      if (active.current)
+      if (allowed())
         setError(
           err instanceof Error ? err.message : 'The PDF could not be created. Please try again.',
         );
     } finally {
-      if (active.current) setBusy(false);
+      if (current()) setBusy(false);
     }
-  };
+  }, [report, busy, check, layout]);
   const feedback = (
     <>
       {!!error && (
@@ -92,76 +123,18 @@ export function DoctorReport({
       )}
     </>
   );
-  if (report)
+  if (report && check)
     return (
-      <View style={{ gap: 20, maxWidth: 850, width: '100%', alignSelf: 'center' }}>
-        <Button
-          secondary
-          icon={ArrowLeft}
-          label="Change report choices"
-          disabled={busy}
-          onPress={() => {
-            setReport(null);
-            setMessage('');
-            setError('');
-            onViewChange();
-          }}
-        />
-        <View style={[common.card, { gap: 12, backgroundColor: colors.sage }]}>
-          <ScreenHeading style={common.heading}>Review your doctor summary</ScreenHeading>
-          <Text style={common.body}>
-            {report.from} to {report.through} · Prepared {report.generatedOn}
-          </Text>
-          <Text style={common.body}>
-            {report.sample
-              ? 'Fictional sample data - not a patient record.'
-              : 'Patient-entered records for discussion. No diagnosis, predictions, or medication recommendations are included.'}
-          </Text>
-          <Text style={common.small}>Included: {report.included.join('; ')}.</Text>
-          <Text style={common.body}>
-            The PDF contains the content below, laid out for printing. It is readable and not
-            encrypted. Review it before choosing where to save or share it.
-          </Text>
-        </View>
-        {!!characterWarning && (
-          <Text accessibilityRole="alert" style={[common.error, common.readable]}>
-            {characterWarning}
-          </Text>
-        )}
-        {feedback}
-        {report.sections.map((section) => (
-          <View key={section.title} style={[common.card, { gap: 12 }]}>
-            <Text accessibilityRole="header" style={common.heading}>
-              {section.title}
-            </Text>
-            <Text style={common.small}>{section.explanation}</Text>
-            {!section.blocks.length && (
-              <Text style={common.body}>No selected records in this date range.</Text>
-            )}
-            {section.blocks.map((block, index) => (
-              <View
-                key={index}
-                style={{ gap: 6, borderTopWidth: 1, borderColor: colors.line, paddingTop: 12 }}
-              >
-                <Text style={common.label}>{block.heading}</Text>
-                {block.paragraphs.map((paragraph, i) => (
-                  <Text key={i} style={common.body}>
-                    {paragraph}
-                  </Text>
-                ))}
-              </View>
-            ))}
-          </View>
-        ))}
-        <Button
-          icon={FileText}
-          label="Export readable PDF"
-          busy={busy}
-          disabled={!!characterWarning}
-          onPress={() => void download()}
-        />
-        <Button secondary label="Back to Your data" disabled={busy} onPress={close} />
-      </View>
+      <DoctorReportReview
+        report={report}
+        check={check}
+        busy={busy}
+        error={error}
+        message={message}
+        onChoices={changeChoices}
+        onExport={download}
+        close={close}
+      />
     );
   return (
     <View style={{ gap: 20, maxWidth: 850, width: '100%', alignSelf: 'center' }}>

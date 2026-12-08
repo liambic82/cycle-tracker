@@ -1,6 +1,6 @@
 # Development plan
 
-**December 8 doctor-summary review proposal — awaiting visual approval:** [Phone/desktop mockups and interaction scope](design/report-review-2026-12-08/README.md) cover section counts, one open phone section, a desktop index, 20-item preview pages, persistent export and issue navigation. Only design resources and documentation were added; the app remains 0.34.0. Implement the approved direction next, then consolidate phone feedback and release-candidate validation.
+**December 8 doctor-summary review — approved and implemented in 0.35.0 / build 43:** the owner approved the [phone/desktop proposal](design/report-review-2026-12-08/README.md). The app now uses section counts, one open phone section, a desktop index, 20-item preview pages, persistent export and precise issue navigation. [Scope, evidence and phone checks](doctor-summary-review-2026-12-08.md). Journal format 12 is unchanged. Next: consolidate phone feedback and release-candidate validation while the business/account preparation continues.
 
 **December 6 PDF character support — 0.34.0 / build 42:** bundled fallback fonts, selected-record preflight warnings and mixed-font tagged rendering are implemented. [Coverage, verification and phone checklist](pdf-characters-2026-12-06.md). Journal format 12 remains unchanged. Next: resolve phone feedback and prepare a concrete long-report preview proposal for owner approval; business/account and Play-delivered testing remain separate. Clover’s 0.33.0 test is pending.
 

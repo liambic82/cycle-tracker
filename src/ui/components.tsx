@@ -14,6 +14,7 @@ import { TRIFELLE_COLORS } from '../brand/trifelle';
 
 export function Button({
   label,
+  accessibilityLabel,
   onPress,
   icon: Icon,
   secondary = false,
@@ -24,6 +25,7 @@ export function Button({
   style,
 }: {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   icon?: LucideIcon;
   secondary?: boolean;
@@ -47,7 +49,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       aria-disabled={disabled || busy}
       aria-busy={busy}
       disabled={disabled || busy}

@@ -2,7 +2,8 @@ import { ScreenHeading } from './src/ui/ScreenHeading';
 import { useReducedMotion } from './src/ui/useReducedMotion';
 import { HormoneGuide } from './src/ui/HormoneGuide';
 import { ActionRow } from './src/ui/ActionRow';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ScreenActionsContext } from './src/ui/ScreenActionsContext';
 import { JournalEditorContext } from './src/ui/JournalEditorContext';
 import {
   ActivityIndicator,
@@ -89,6 +90,34 @@ function CycleApp() {
   const [requestedAlerts, setRequestedAlerts] = useState(false);
   useEffect(() => onReminderOpen(() => setRequestedAlerts(true)), []);
   const mainScroll = useRef<ScrollView>(null);
+  const mainContent = useRef<View>(null);
+  const [screenActions, setScreenActions] = useState<React.ReactNode>(null);
+  const screenActive = useRef(false);
+  screenActive.current =
+    !!state.journal &&
+    !state.obscured &&
+    !state.busy &&
+    !state.recoveryError &&
+    page === 'data' &&
+    !alertsOpen &&
+    !editing;
+  const screenLayout = useMemo(
+    () => ({
+      setActions: setScreenActions,
+      isActive: () => screenActive.current,
+      scrollTo: (target: View | Text) => {
+        const scroll = mainScroll.current;
+        const content = mainContent.current;
+        if (!scroll || !content) return;
+        target.measureLayout(
+          content,
+          (_x, y) => scroll.scrollTo({ y: Math.max(0, y - 12), animated: false }),
+          () => {},
+        );
+      },
+    }),
+    [],
+  );
   const editorScroll = useRef<ScrollView>(null);
   const editorBack = useRef<DayEditorHandle>(null);
   const draftCancel = useRef<(() => void) | null>(null);
@@ -477,167 +506,172 @@ function CycleApp() {
             )}
           </View>
         )}
-        {calendarHome ? (
-          home
-        ) : (
-          <ScrollView
-            ref={mainScroll}
-            style={{ flex: 1 }}
-            contentContainerStyle={{
-              padding: desktop ? 32 : 20,
-              gap: 24,
-              maxWidth: 1530,
-              width: '100%',
-              alignSelf: 'center',
-              paddingBottom: 36,
-            }}
-            keyboardShouldPersistTaps="handled"
-          >
-            {!(page === 'data' && alertsOpen) && (
-              <ScreenHeading accessibilityRole="header" style={common.heading}>
-                {page === 'calendar'
-                  ? addingPeriod
-                    ? 'Add period'
-                    : estimating
-                      ? 'Period estimate'
-                      : 'Cycle context'
-                  : page === 'history'
-                    ? 'Your history'
-                    : page === 'medications'
-                      ? 'Medications'
-                      : alertsOpen
-                        ? 'Alerts'
-                        : 'Your data'}
-              </ScreenHeading>
-            )}
-            {undoNotice}
-            {page === 'calendar' && addingPeriod ? (
-              <PeriodRangeEditor
-                journal={journal}
-                today={today}
-                update={state.update}
-                saveStatus={saveStatus}
-                onViewChange={() => mainScroll.current?.scrollTo({ y: 0, animated: false })}
-                closeLabel="Back to calendar"
-                close={() => {
-                  setAddingPeriod(false);
-                  mainScroll.current?.scrollTo({ y: 0, animated: false });
-                }}
-              />
-            ) : page === 'calendar' && estimating ? (
-              <PeriodEstimate
-                journal={journal}
-                today={today}
-                done={() => {
-                  setEstimating(false);
-                  mainScroll.current?.scrollTo({ y: 0, animated: false });
-                }}
-              />
-            ) : page === 'calendar' && learning ? (
-              <CycleContext
-                journal={journal}
-                date={journal.selectedDate}
-                today={today}
-                doneLabel="Back to calendar"
-                done={() => {
-                  setLearning(false);
-                  mainScroll.current?.scrollTo({ y: 0, animated: false });
-                }}
-              />
-            ) : page === 'history' ? (
-              <History journal={journal} today={today} openDay={showDay} />
-            ) : page === 'medications' ? (
-              <Medications
-                openAlerts={() => {
-                  setPage('data');
-                  setAlertsOpen(true);
-                  mainScroll.current?.scrollTo({ y: 0, animated: false });
-                }}
-                reminders={{
-                  state: state.reminderState,
-                  available: state.remindersAvailable,
-                  demo: state.demo,
-                  busy: state.busy,
-                  error: state.reminderError,
-                  setEnabled: state.setMedicationReminder,
-                  refresh: state.refreshReminders,
-                  stop: state.stopReminders,
-                  test: state.testReminder,
-                }}
-                journal={journal}
-                today={today}
-                update={state.update}
-                openToday={logToday}
-                saveStatus={saveStatus}
-                onViewChange={() => mainScroll.current?.scrollTo({ y: 0, animated: false })}
-              />
-            ) : alertsOpen ? (
-              <AlertsScreen
-                journal={journal}
-                today={today}
-                update={state.update}
-                saveStatus={saveStatus}
-                hidden={state.obscured || state.busy}
-                reminders={{
-                  state: state.reminderState,
-                  available: state.remindersAvailable,
-                  demo: state.demo,
-                  busy: state.busy,
-                  error: state.reminderError,
-                  setEnabled: state.setMedicationReminder,
-                  refresh: state.refreshReminders,
-                  stop: state.stopReminders,
-                  test: state.testReminder,
-                }}
-                close={() => {
-                  setAlertsOpen(false);
-                  mainScroll.current?.scrollTo({ y: 0, animated: false });
-                }}
-                openPeriod={() => {
-                  setAlertsOpen(false);
-                  setPage('calendar');
-                  setEstimating(false);
-                  setLearning(false);
-                  setAddingPeriod(true);
-                  mainScroll.current?.scrollTo({ y: 0, animated: false });
-                }}
-                openMedications={() => {
-                  setAlertsOpen(false);
-                  setPage('medications');
-                  mainScroll.current?.scrollTo({ y: 0, animated: false });
-                }}
-              />
-            ) : (
-              <DataSettings
-                openAlerts={() => {
-                  setAlertsOpen(true);
-                  mainScroll.current?.scrollTo({ y: 0, animated: false });
-                }}
-                autoSleep={state.autoSleep}
-                checkSleep={state.checkSleep}
-                saveStatus={saveStatus}
-                update={state.update}
-                photo={state.photo}
-                onViewChange={() => mainScroll.current?.scrollTo({ y: 0, animated: false })}
-                journal={journal}
-                demo={state.demo}
-                openDay={showDay}
-                backup={state.backup}
-                lock={state.lock}
-                erase={state.erase}
-                biometricEnabled={state.biometricEnabled}
-                biometricAvailable={state.biometricAvailable}
-                setBiometricUnlock={state.setBiometricUnlock}
-                setShowPerimenopause={(showPerimenopause) =>
-                  state.update((value) => ({
-                    ...value,
-                    preferences: { ...value.preferences, showPerimenopause },
-                  }))
-                }
-              />
-            )}
-          </ScrollView>
-        )}
+        <ScreenActionsContext.Provider value={screenLayout}>
+          {calendarHome ? (
+            home
+          ) : (
+            <ScrollView
+              ref={mainScroll}
+              style={{ flex: 1 }}
+              contentContainerStyle={{
+                padding: desktop ? 32 : 20,
+                gap: 24,
+                maxWidth: 1530,
+                width: '100%',
+                alignSelf: 'center',
+                paddingBottom: 36,
+              }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View ref={mainContent} collapsable={false} style={{ gap: 24 }}>
+                {!(page === 'data' && (alertsOpen || screenActions)) && (
+                  <ScreenHeading accessibilityRole="header" style={common.heading}>
+                    {page === 'calendar'
+                      ? addingPeriod
+                        ? 'Add period'
+                        : estimating
+                          ? 'Period estimate'
+                          : 'Cycle context'
+                      : page === 'history'
+                        ? 'Your history'
+                        : page === 'medications'
+                          ? 'Medications'
+                          : alertsOpen
+                            ? 'Alerts'
+                            : 'Your data'}
+                  </ScreenHeading>
+                )}
+                {undoNotice}
+                {page === 'calendar' && addingPeriod ? (
+                  <PeriodRangeEditor
+                    journal={journal}
+                    today={today}
+                    update={state.update}
+                    saveStatus={saveStatus}
+                    onViewChange={() => mainScroll.current?.scrollTo({ y: 0, animated: false })}
+                    closeLabel="Back to calendar"
+                    close={() => {
+                      setAddingPeriod(false);
+                      mainScroll.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                  />
+                ) : page === 'calendar' && estimating ? (
+                  <PeriodEstimate
+                    journal={journal}
+                    today={today}
+                    done={() => {
+                      setEstimating(false);
+                      mainScroll.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                  />
+                ) : page === 'calendar' && learning ? (
+                  <CycleContext
+                    journal={journal}
+                    date={journal.selectedDate}
+                    today={today}
+                    doneLabel="Back to calendar"
+                    done={() => {
+                      setLearning(false);
+                      mainScroll.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                  />
+                ) : page === 'history' ? (
+                  <History journal={journal} today={today} openDay={showDay} />
+                ) : page === 'medications' ? (
+                  <Medications
+                    openAlerts={() => {
+                      setPage('data');
+                      setAlertsOpen(true);
+                      mainScroll.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                    reminders={{
+                      state: state.reminderState,
+                      available: state.remindersAvailable,
+                      demo: state.demo,
+                      busy: state.busy,
+                      error: state.reminderError,
+                      setEnabled: state.setMedicationReminder,
+                      refresh: state.refreshReminders,
+                      stop: state.stopReminders,
+                      test: state.testReminder,
+                    }}
+                    journal={journal}
+                    today={today}
+                    update={state.update}
+                    openToday={logToday}
+                    saveStatus={saveStatus}
+                    onViewChange={() => mainScroll.current?.scrollTo({ y: 0, animated: false })}
+                  />
+                ) : alertsOpen ? (
+                  <AlertsScreen
+                    journal={journal}
+                    today={today}
+                    update={state.update}
+                    saveStatus={saveStatus}
+                    hidden={state.obscured || state.busy}
+                    reminders={{
+                      state: state.reminderState,
+                      available: state.remindersAvailable,
+                      demo: state.demo,
+                      busy: state.busy,
+                      error: state.reminderError,
+                      setEnabled: state.setMedicationReminder,
+                      refresh: state.refreshReminders,
+                      stop: state.stopReminders,
+                      test: state.testReminder,
+                    }}
+                    close={() => {
+                      setAlertsOpen(false);
+                      mainScroll.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                    openPeriod={() => {
+                      setAlertsOpen(false);
+                      setPage('calendar');
+                      setEstimating(false);
+                      setLearning(false);
+                      setAddingPeriod(true);
+                      mainScroll.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                    openMedications={() => {
+                      setAlertsOpen(false);
+                      setPage('medications');
+                      mainScroll.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                  />
+                ) : (
+                  <DataSettings
+                    openAlerts={() => {
+                      setAlertsOpen(true);
+                      mainScroll.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                    autoSleep={state.autoSleep}
+                    checkSleep={state.checkSleep}
+                    saveStatus={saveStatus}
+                    update={state.update}
+                    photo={state.photo}
+                    onViewChange={() => mainScroll.current?.scrollTo({ y: 0, animated: false })}
+                    journal={journal}
+                    demo={state.demo}
+                    openDay={showDay}
+                    backup={state.backup}
+                    lock={state.lock}
+                    erase={state.erase}
+                    biometricEnabled={state.biometricEnabled}
+                    biometricAvailable={state.biometricAvailable}
+                    setBiometricUnlock={state.setBiometricUnlock}
+                    setShowPerimenopause={(showPerimenopause) =>
+                      state.update((value) => ({
+                        ...value,
+                        preferences: { ...value.preferences, showPerimenopause },
+                      }))
+                    }
+                  />
+                )}
+              </View>
+            </ScrollView>
+          )}
+        </ScreenActionsContext.Provider>
+        {page === 'data' && !alertsOpen && screenActions}
         {!desktop && (
           <View
             onLayout={(event) => setNavigationWidth(event.nativeEvent.layout.width)}

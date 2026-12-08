@@ -1,8 +1,8 @@
 # Doctor-summary review proposal
 
-**December 8, 2026 — awaiting owner approval.** This is a standalone, interactive design proposal. App source, version (0.34.0), PDF generation and journal format are unchanged. No new APK is produced.
+**December 8, 2026 — approved by the owner.** The owner answered “Approve this layout” for the phone/desktop review, paging, persistent export and affected-text links. [Implementation and validation](../../doctor-summary-review-2026-12-08.md) track preview 0.35.0.
 
-Implementation requires approval of the concrete visuals under [AGENTS.md](../../../AGENTS.md): “Before implementing any beautification or customization options, present concrete visual proposals and the proposed options to the owner for approval.”
+This directory retains the standalone design proposal and its original fictional prototype evidence. At proposal creation the app was 0.34.0; the prototype itself does not export PDFs or change journals.
 
 ## Proposed direction
 

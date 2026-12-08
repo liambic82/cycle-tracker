@@ -1,5 +1,29 @@
 # Validation record
 
+## Doctor-summary review — December 8, 2026
+
+**0.35.0 / build 43 / journal format 12 unchanged.** The owner explicitly approved the concrete phone/desktop proposal before implementation. [Implemented behavior and focused phone checks](doctor-summary-review-2026-12-08.md). The review now has collapsible phone sections, a computer index, 20-item pages, a persistent export row and links to every affected text field. Preview paging never changes the complete selected export snapshot.
+
+- `pnpm check` passes **390 tests** with TypeScript and generated privacy-page checks. Final TypeScript and production JavaScript exports pass for web, Android and iOS; native iOS is not established.
+- The production-app browser harness passes **35 checks** across narrow/enlarged text, light/dark phone and desktop presentations. It covers complete preview paging, exact later-page issue jumps, selection exclusions, empty reports, resize retention, keyboard focus/expanded state, export errors/retry and cancellation on choices, navigation or locking.
+- **27 palette/background checks**, the existing **13 multilingual browser checks** and **72 app-wide accessibility screen states** pass, with zero browser page errors. Representative phone, desktop, error, dark and enlarged-text screenshots were inspected. Browser semantics do not establish native TalkBack speech behavior.
+- PDF.js verifies the complete **55-page** exported fictional report: **1,612 tagged content blocks and 1,625 marked lines**, including all 365 notes even where preview pages were never opened. The PDF renderer, bundled fonts, filtering defaults, encryption and journal format are unchanged.
+
+Both signed preview APKs pass package/version/code, permission allowlist, screenshot allowance, disabled backup/cleartext, native ELF and ZIP 16 KiB alignment checks. Their signing certificate matches the existing preview certificate, SHA-256 `6e64159ed7656a5873b6f0379e74ef1c0a8bd6b1bbaba12e51cbd26355f75576`.
+
+| Retained APK                            |      Bytes | SHA-256                                                            |
+| --------------------------------------- | ---------: | ------------------------------------------------------------------ |
+| `trifelle-preview-0.35.0-arm64-v8a.apk` | 72,904,848 | `9dc705ef1cd4f0f60ee3381d527e269df523062a0d0eae0ecc08cde4bc9e4caf` |
+| `trifelle-preview-0.35.0-x86_64.apk`    | 73,464,626 | `61acd7cedd5c1a93521ea3743ff73b08eb495d29b35013c6b495299915f824dc` |
+
+The exact retained x86_64 APK passes **four focused native scenarios** on the guarded Android 16/API 36 AOSP emulator with the fictional large-journal/attachment fixture: full-year review with export above navigation, page-2 retention after changing 1080×1920 to 1080×1440, Android Back through review/choices/Your data, and section/export reachability at 1.5 system font scale. Representative native captures were inspected; display/font overrides were restored. This is a simulated resize, not a physical Flip5 fold result.
+
+An initial concurrent-build test stopped at an Android System UI ANR before journal unlock. A subsequent cold boot stayed offline; a retry using the AVD's normal 4-core/4-GB allocation with Vulkan disabled booted, and its boot-time System UI dialog was dismissed with Wait. The complete subsequent app checks passed. These interruptions are retained in the local logs and are not counted as app test passes or diagnoses of an app defect.
+
+The native export opens Android's share sheet without choosing a recipient. PDF.js verifies every selected block in the **36-page, 70,930-byte** Android-generated PDF: **1,050 tagged blocks and 1,061 marked lines**. The completed run observed file readiness in **32.298 seconds**, including emulator/adb polling; this is one host observation, not a physical-device performance claim. Locking during a second export leaves no new readable file or delayed share sheet during an additional **37.298-second** observation, longer than measured generation. Restarting removes the earlier readable export from the app cache. The cancellation harness now derives its observation window from the actual generation time instead of assuming 20 seconds is sufficient. An intervening Windows adb process failure (`0xC000012D`) was retained as an interrupted run; the complete retry supplies the results above.
+
+The ARM64 APK was copied to the owner's locally configured testing folder without overwriting another file, and the destination SHA-256 matches the retained build. Cloud synchronization is not established by this file-copy check. No keys or records were copied. Evidence uses fictional fixtures only and remains ignored under `artifacts/qa/report-review/`, `artifacts/qa/pdf-performance/0.35.0/` and the corresponding build/check logs. Physical Pixel 7/Galaxy Z Flip5, native TalkBack speech and Play-delivered results remain separate. No store submission, new iOS binary or 1.0 decision occurred.
+
 ## Development folder relocation
 
 The checkout, its package store, private signing configuration and retained artifacts now reside on the owner's secondary development drive. Both dedicated Android build folders were relocated and their source markers updated. Old locations redirect through compatibility junctions. Local paths are ignored configuration; [setup and migration instructions](windows-development.md) describe the portable helper behavior.
@@ -10,11 +34,11 @@ The checkout, its package store, private signing configuration and retained arti
 - The owner subsequently authorized shared tools and all other local Codex projects to move. Source/destination SHA-256 comparisons passed for another **238,502 files / 15,635,161,769 bytes** across 12 shared-resource/archive folders. SDK/user state, Gradle/Maven/package caches, the cached Codex runtime, Worthward release/signing files and old checkout copies now reside on the secondary drive. Older checkout copies were preserved as archives rather than merged into active projects. The runtime's retained original was verified and removed after its existing processes finished.
 - All six registered local projects and five Git worktrees resolve physically to the secondary drive. Existing project entries and old tool paths work through compatibility junctions. Windows-managed application installations remain in their installed locations. Machine-local environment settings and checksum manifests are retained outside Git.
 - SDK tools, relocated Node/Python, both projects' Gradle wrappers, all 384 Trifelle tests/type checks and offline Android Gradle configuration passed. Frozen installs refreshed dependency metadata for the checkout and both native caches; old generated CMake directories were archived for regeneration. The local pnpm store override now uses `pnpm_config_store_dir`, as required by the installed pnpm 11 CLI.
-- This is development-environment validation. App version 0.34.0 and journal format 12 are unchanged; no new APK or physical-device validation is claimed. The doctor-summary layout proposal still awaits visual approval.
+- This is development-environment validation. App version 0.34.0 and journal format 12 were unchanged; no new APK or physical-device validation was claimed. The doctor-summary layout proposal was awaiting approval at that point; its subsequent approval and implementation are recorded above.
 
 ## Doctor-summary review design proposal — December 8, 2026
 
-The [standalone proposal](design/report-review-2026-12-08/README.md) passes **25 browser interaction/layout checks** across narrow/enlarged light, phone light/dark and desktop views. Six fictional-state screenshots were inspected. This is design evidence only: no app source, version, native implementation or phone results changed. Visual approval is pending before implementation.
+The [standalone proposal](design/report-review-2026-12-08/README.md) passes **25 browser interaction/layout checks** across narrow/enlarged light, phone light/dark and desktop views. Six fictional-state screenshots were inspected. This was design evidence only: no app source, version, native implementation or phone results changed in that step. The owner subsequently approved the layout; implementation evidence is recorded above.
 
 ## PDF character support — December 6, 2026
 

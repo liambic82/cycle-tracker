@@ -1,5 +1,9 @@
 # Android preview testing
 
+## 0.35.0 doctor-summary review
+
+Follow the [focused report-review phone checks](doctor-summary-review-2026-12-08.md#focused-phone-checks): long sections, complete PDF content, multiple text-warning jumps, privacy exclusions, folding/large text/TalkBack, Android Back and export cancellation. Preview build 43 retains journal format 12. Automated and emulator checks remain separate from Pixel/Flip5 validation.
+
 ## 0.34.0 PDF character support
 
 Follow the [focused PDF phone checks](pdf-characters-2026-12-06.md#focused-phone-checks), including offline multilingual export, clear unsupported-text warnings, excluded notes, ordinary/long reports, TalkBack with a named PDF reader and cancellation. Journal format 12 is unchanged. Clover is testing 0.33.0 separately; no new phone result is recorded.
