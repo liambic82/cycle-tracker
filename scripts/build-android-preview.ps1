@@ -5,13 +5,24 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$taskRoot = Split-Path -Parent $PSScriptRoot
+$taskExplicitSdk = $PSBoundParameters.ContainsKey('SdkPath')
+$taskExplicitJdk = $PSBoundParameters.ContainsKey('JdkPath')
+. (Join-Path $PSScriptRoot 'development-environment.ps1')
+$taskRoot = if ($env:TRIFELLE_PROJECT_ROOT) { [IO.Path]::GetFullPath($env:TRIFELLE_PROJECT_ROOT) } else { Split-Path -Parent $PSScriptRoot }
+if (!$taskExplicitSdk -and $env:ANDROID_HOME) { $SdkPath = $env:ANDROID_HOME }
+if (!$taskExplicitJdk -and $env:JAVA_HOME) { $JdkPath = $env:JAVA_HOME }
 $taskSigning = Join-Path $taskRoot '.tools\android-signing'
 $taskKeystore = Join-Path $taskSigning 'preview.keystore'
 $taskCredentials = Join-Path $taskSigning 'preview.json'
 $taskOutput = Join-Path $taskRoot 'artifacts\android'
 $taskKeytool = Join-Path $JdkPath 'bin\keytool.exe'
-$taskBuildRoot = [IO.Path]::GetFullPath((Join-Path $env:USERPROFILE '.ct-android'))
+$taskBuildRoot = [IO.Path]::GetFullPath($(if ($env:TRIFELLE_PREVIEW_BUILD_ROOT) { $env:TRIFELLE_PREVIEW_BUILD_ROOT } else { Join-Path $env:USERPROFILE '.ct-android' }))
+if ($taskBuildRoot.TrimEnd('\') -eq [IO.Path]::GetPathRoot($taskBuildRoot).TrimEnd('\') -or
+    $taskRoot.StartsWith($taskBuildRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or
+    $taskBuildRoot -eq $taskRoot -or
+    $taskBuildRoot.StartsWith($taskRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Build cache must be separate from the checkout and cannot be a drive root or contain the checkout.'
+}
 $taskBuildMarker = Join-Path $taskBuildRoot '.cycle-tracker-build.json'
 
 if (!(Test-Path -LiteralPath (Join-Path $SdkPath 'platform-tools\adb.exe'))) {

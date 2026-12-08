@@ -1,5 +1,15 @@
 # Validation record
 
+## Development folder relocation
+
+The checkout, its package store, private signing configuration and retained artifacts now reside on the owner's secondary development drive. Both dedicated Android build folders were relocated and their source markers updated. Old locations redirect through compatibility junctions. Local paths are ignored configuration; [setup and migration instructions](windows-development.md) describe the portable helper behavior.
+
+- Full source/destination SHA-256 comparison passed for 174,493 files across the checkout and two native build folders before source removal. Existing artifact directories already on the secondary drive were consolidated under the checkout.
+- Git integrity passed; retained 0.33.0 and 0.34.0 preview APKs, the 0.32.1 store bundle and the existing 0.34.0 tester handoff retained their expected hashes. Signing material was included in the full-file comparison; both original signing certificate fingerprints and DPAPI credential access were verified.
+- A frozen dependency install using the relocated project store, all 384 tests/type checks, the production web export and offline Android Gradle configuration check passed. PowerShell helper parsing and Windows PowerShell local-path loading passed. The app and proposal previews returned HTTP 200, rendered at phone width and had zero browser page errors.
+- The shared Android SDK, global Gradle/package caches, cached Codex runtime and other projects were not relocated. Scope approval for shared resources remains pending. The existing Codex project registration continues through its compatibility path.
+- This is development-environment validation. App version 0.34.0 and journal format 12 are unchanged; no new APK or physical-device validation is claimed. The doctor-summary layout proposal still awaits visual approval.
+
 ## Doctor-summary review design proposal — December 8, 2026
 
 The [standalone proposal](design/report-review-2026-12-08/README.md) passes **25 browser interaction/layout checks** across narrow/enlarged light, phone light/dark and desktop views. Six fictional-state screenshots were inspected. This is design evidence only: no app source, version, native implementation or phone results changed. Visual approval is pending before implementation.

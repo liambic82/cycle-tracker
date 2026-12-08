@@ -146,6 +146,8 @@ pnpm web
 
 The web development server normally opens at http://localhost:8081. Choose **Explore with sample data** to review the experience without setting up a journal. The development server needs a connection to this computer; it is not the offline production build.
 
+For a checkout or build resources on another drive, see [Windows development locations](docs/windows-development.md) for ignored local path configuration and migration checks.
+
 On this Windows workspace, if pnpm is not on PATH, `./scripts/pnpm.ps1` reuses the available desktop runtime. For example:
 
 ```powershell
