@@ -18,7 +18,7 @@ if (Test-Path -LiteralPath $taskDevelopmentConfig) {
         storeBuildRoot = 'TRIFELLE_STORE_BUILD_ROOT'
         nodeRuntime = 'TRIFELLE_NODE_RUNTIME'
         tempDirectory = 'TEMP'
-        pnpmStoreDir = 'npm_config_store_dir'
+        pnpmStoreDir = 'pnpm_config_store_dir'
         npmCache = 'npm_config_cache'
     }
     foreach ($taskDevelopmentKey in $taskDevelopmentPaths.Keys) {
