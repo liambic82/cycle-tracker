@@ -1,5 +1,7 @@
 # Development plan
 
+**December 8 doctor-summary review proposal — awaiting visual approval:** [Phone/desktop mockups and interaction scope](design/report-review-2026-12-08/README.md) cover section counts, one open phone section, a desktop index, 20-item preview pages, persistent export and issue navigation. Only design resources and documentation were added; the app remains 0.34.0. Implement the approved direction next, then consolidate phone feedback and release-candidate validation.
+
 **December 6 PDF character support — 0.34.0 / build 42:** bundled fallback fonts, selected-record preflight warnings and mixed-font tagged rendering are implemented. [Coverage, verification and phone checklist](pdf-characters-2026-12-06.md). Journal format 12 remains unchanged. Next: resolve phone feedback and prepare a concrete long-report preview proposal for owner approval; business/account and Play-delivered testing remain separate. Clover’s 0.33.0 test is pending.
 
 **December 6 reminder feedback — 0.33.0 / build 41:** multiple selected days share one custom reminder; day 1 setup and actual upcoming dates are clearer within the existing form. One recorded period start is sufficient and independent of prediction eligibility. Format-11 single-day reminders/dispositions migrate to format 12 while retaining reminder IDs. [Implementation and focused phone checks](reminder-days-2026-12-06.md). Play preparation remains pending business/account work; the previously verified 0.32.1 AAB is historical and must be rebuilt to submit these changes.

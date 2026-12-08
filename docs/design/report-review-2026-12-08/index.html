@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trifelle · Doctor-summary review proposal</title>
+    <link rel="stylesheet" href="proposal.css" />
+  </head>
+  <body>
+    <div class="review-tools" aria-label="Design preview controls">
+      <div>
+        <strong>Doctor summary</strong
+        ><span>Design proposal · fictional records · not yet in the app</span>
+      </div>
+      <div class="tool-buttons">
+        <label
+          >State
+          <select id="scenario">
+            <option value="ready">Ready</option>
+            <option value="warning">Needs attention</option>
+            <option value="empty">No records</option>
+          </select></label
+        >
+        <button id="theme" aria-pressed="false">Dark mode</button>
+        <button id="large" aria-pressed="false">Large text</button>
+      </div>
+    </div>
+    <div id="app" class="app">
+      <header class="app-header">
+        <button class="brand" data-outside="Calendar" aria-label="Go to Calendar">
+          <img src="../../../assets/brand/icon.svg" alt="" /><span>Trifelle</span>
+        </button>
+        <span class="sample-label">Fictional sample</span>
+        <button class="icon-button" data-outside="Lock journal" aria-label="Lock journal">
+          <svg viewBox="0 0 24 24">
+            <rect x="5" y="10" width="14" height="11" rx="2" />
+            <path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3" />
+          </svg>
+        </button>
+      </header>
+      <div class="app-scroll" id="scroll">
+        <main class="main">
+          <button id="back" class="back">← Your data</button>
+          <div class="heading-row">
+            <div>
+              <h1>Doctor summary</h1>
+              <p class="range">7 Dec 2025 – 6 Dec 2026</p>
+            </div>
+            <button id="choices" class="secondary">Change report choices</button>
+          </div>
+          <p class="intro">Review the records you’ll share.</p>
+          <div id="warning" class="warning" hidden></div>
+          <details class="scope">
+            <summary><span>Included &amp; excluded</span><span id="scope-count"></span></summary>
+            <div id="scope-body"></div>
+          </details>
+          <div class="review-layout">
+            <aside class="section-index" aria-label="Report sections">
+              <div class="section-index-title">In this report</div>
+              <div id="index"></div>
+            </aside>
+            <div class="sections">
+              <div class="section-toolbar">
+                <h2>Included sections <span id="count"></span></h2>
+                <button id="collapse" class="text-button">Collapse section</button>
+              </div>
+              <p class="collapse-hint">Collapsed sections are still included in your PDF.</p>
+              <div id="sections"></div>
+            </div>
+          </div>
+          <p class="report-footnote">
+            Recorded information for discussion. No diagnosis, predictions or medication
+            recommendations.
+          </p>
+        </main>
+      </div>
+      <footer class="export-bar">
+        <div>
+          <strong id="export-status">Ready to export</strong
+          ><span>Readable PDF · not encrypted</span>
+        </div>
+        <button class="primary" id="export">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6"
+            /></svg
+          ><span>Export PDF</span>
+        </button>
+      </footer>
+      <nav class="app-tabs" aria-label="Main navigation">
+        <button data-outside="Calendar">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 2v6M16 2v6M7 14h2M12 14h2M17 14h1M7 18h2M12 18h2" /></svg
+          >Calendar
+        </button>
+        <button data-outside="Your history">
+          <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V6M16 20v-7M3 7l7-4 6 5 5-6" /></svg>Your
+          history
+        </button>
+        <button data-outside="Medications">
+          <svg viewBox="0 0 24 24">
+            <path d="M7 3a5 5 0 0 1 7 7l-4 4a5 5 0 0 1-7-7z" transform="translate(4 3)" />
+            <path d="m8 9 7 7" /></svg
+          >Medications
+        </button>
+        <button class="selected" aria-current="page" data-outside="Your data">
+          <svg viewBox="0 0 24 24">
+            <path d="m12 2 8 4v6c0 5-5 9-8 10-3-1-8-5-8-10V6zM8 12l3 3 5-6" /></svg
+          >Your data
+        </button>
+      </nav>
+    </div>
+    <dialog id="choices-dialog" aria-labelledby="choices-title">
+      <form method="dialog" id="choices-form">
+        <div class="dialog-title">
+          <h2 id="choices-title">Report choices</h2>
+          <button class="icon-button" type="button" id="cancel" aria-label="Cancel report choices">
+            ×
+          </button>
+        </div>
+        <p>Choose the sections to include. Your journal stays unchanged.</p>
+        <p class="small">Date range: 7 Dec 2025 – 6 Dec 2026.</p>
+        <div id="choice-list"></div>
+        <p class="small">
+          Sexual-health fields remain excluded in this fictional preview. Notes may still contain
+          sensitive details.
+        </p>
+        <p id="choice-error" role="alert" hidden>Choose at least one section.</p>
+        <div class="dialog-actions">
+          <button type="button" class="secondary" id="cancel-bottom">Cancel</button
+          ><button type="submit" class="primary">Update preview</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="demo-status" class="demo-status" role="status" hidden></div>
+    <script src="sample-reports.js"></script>
+    <script src="proposal.js"></script>
+  </body>
+</html>

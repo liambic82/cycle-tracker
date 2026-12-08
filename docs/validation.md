@@ -1,5 +1,9 @@
 # Validation record
 
+## Doctor-summary review design proposal — December 8, 2026
+
+The [standalone proposal](design/report-review-2026-12-08/README.md) passes **25 browser interaction/layout checks** across narrow/enlarged light, phone light/dark and desktop views. Six fictional-state screenshots were inspected. This is design evidence only: no app source, version, native implementation or phone results changed. Visual approval is pending before implementation.
+
 ## PDF character support — December 6, 2026
 
 **0.34.0 / code 42 / journal format 12 unchanged.** `pnpm check` passes **384 tests**, production JavaScript exports pass for web/Android/iOS, and **13 browser checks** pass at narrow light, dark and desktop widths. PDF.js verifies 150 fictional pages; MuPDF verifies text and Poppler/MuPDF renders were inspected. Regression tests catch invisible subset glyphs by comparing actual outlines. [Detailed scope, method, character limits and pending phone checks](pdf-characters-2026-12-06.md). This is not a physical-device or native iOS result.
