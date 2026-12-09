@@ -2,10 +2,19 @@ import { addDays, daysBetween, validDay, type Day } from './dates.ts';
 import { emptyEntry, history, updateEntry, type Flow, type Journal } from './journal.ts';
 import { checkedJournalSize } from './medicalRecords.ts';
 
-export type PeriodRange = { start: Day; end: Day | null; flow: Flow };
+export const PERIOD_FLOWS = ['unspecified', 'light', 'medium', 'heavy'] as const;
+export type PeriodFlow = (typeof PERIOD_FLOWS)[number];
+export type PeriodRange = {
+  start: Day;
+  end: Day | null;
+  flow: Flow;
+  // Only explicit edits belong here. Untouched existing observations are preserved.
+  dailyFlows?: Partial<Record<Day, PeriodFlow>>;
+};
 
 // Explicitly recording a period span records bleeding, without inventing its intensity.
-// Existing daily observations always win. Conflicts fail the entire operation.
+// Untouched daily observations are preserved; explicit intensity edits apply per day.
+// Conflicts fail the entire operation.
 export function applyPeriodRange(journal: Journal, range: PeriodRange, today: Day): Journal {
   const { start, end, flow } = range;
   const last = end ?? start;
@@ -18,6 +27,23 @@ export function applyPeriodRange(journal: Journal, range: PeriodRange, today: Da
   const count = daysBetween(start, last) + 1;
   if (count > 366)
     throw new Error('Add up to 366 days at a time. Check the selected year and dates.');
+  if (range.dailyFlows !== undefined) {
+    if (
+      !range.dailyFlows ||
+      typeof range.dailyFlows !== 'object' ||
+      Array.isArray(range.dailyFlows)
+    )
+      throw new Error('Choose a valid flow for each edited period day.');
+    for (const [date, value] of Object.entries(range.dailyFlows)) {
+      if (
+        !validDay(date) ||
+        date < start ||
+        date > last ||
+        !PERIOD_FLOWS.includes(value as PeriodFlow)
+      )
+        throw new Error('Daily flow choices must belong to the selected period dates.');
+    }
+  }
   for (const period of history(journal, today)) {
     if (
       period.end &&
@@ -41,7 +67,9 @@ export function applyPeriodRange(journal: Journal, range: PeriodRange, today: Da
       throw new Error(
         `Existing flow or a period boundary conflicts on ${date}. Review that day first. Nothing was changed.`,
       );
-    const nextFlow = old.flowRecorded && old.flow !== 'unspecified' ? old.flow : flow;
+    const nextFlow =
+      range.dailyFlows?.[date] ??
+      (old.flowRecorded && old.flow !== 'unspecified' ? old.flow : flow);
     const periodStart = old.periodStart || date === start;
     const periodEnd = old.periodEnd || (end !== null && date === end);
     if (

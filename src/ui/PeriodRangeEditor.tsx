@@ -1,9 +1,10 @@
 import { ScreenHeading } from './ScreenHeading';
 import React, { useEffect, useState } from 'react';
-import { BackHandler, Pressable, Text, View } from 'react-native';
-import { formatDay, monthKey, daysBetween, type Day } from '../domain/dates';
-import { FLOW_LABELS, type Flow, type Journal } from '../domain/journal';
-import { applyPeriodRange } from '../domain/periodRange';
+import { BackHandler, Modal, ScrollView, Pressable, Text, View } from 'react-native';
+import { formatDay, monthKey, daysBetween, addDays, type Day } from '../domain/dates';
+import { FLOW_LABELS, type Journal } from '../domain/journal';
+import { ChevronDown } from 'lucide-react-native';
+import { applyPeriodRange, PERIOD_FLOWS, type PeriodFlow } from '../domain/periodRange';
 import { Button, Chip } from './components';
 import { useTheme } from './theme';
 import { CalendarWeeks } from './CalendarWeeks';
@@ -29,7 +30,9 @@ export function PeriodRangeEditor({
   const { common, colors } = useTheme();
   const [start, setStart] = useState<Day>('');
   const [end, setEnd] = useState<Day | null>(null);
-  const [flow, setFlow] = useState<Flow>('unspecified');
+  const [dailyFlows, setDailyFlows] = useState<Partial<Record<Day, PeriodFlow>>>({});
+  const [flowDay, setFlowDay] = useState<Day | null>(null);
+  const [flowPage, setFlowPage] = useState(0);
   const [choosing, setChoosing] = useState<'start' | 'end' | null>('start');
   const [month, setMonth] = useState(
     monthKey(journal.selectedDate > today ? today : journal.selectedDate),
@@ -44,6 +47,18 @@ export function PeriodRangeEditor({
     });
     return () => sub.remove();
   }, [close]);
+  const count = start ? daysBetween(start, end ?? start) + 1 : 0;
+  const days =
+    count > 0 && count <= 366 ? Array.from({ length: count }, (_, i) => addDays(start, i)) : [];
+  const lastPage = Math.max(0, Math.ceil(days.length / 20) - 1);
+  const page = Math.min(flowPage, lastPage);
+  const flowFor = (date: Day) =>
+    dailyFlows[date] ??
+    (journal.entries[date]?.flowRecorded ? journal.entries[date]!.flow : 'unspecified');
+  useEffect(() => {
+    setFlowPage(0);
+    setFlowDay(null);
+  }, [start, end]);
   return (
     <View style={{ gap: 18 }}>
       <Button secondary label={closeLabel} onPress={close} />
@@ -64,7 +79,8 @@ export function PeriodRangeEditor({
             onPress={() => {
               setStart('');
               setEnd(null);
-              setFlow('unspecified');
+              setDailyFlows({});
+              setFlowPage(0);
               setResult('');
               setError('');
               setChoosing('start');
@@ -246,21 +262,101 @@ export function PeriodRangeEditor({
               )}
             </View>
           )}
-          <Text style={common.label}>Flow details · optional</Text>
-          <View style={common.wrap}>
-            {(['unspecified', 'light', 'medium', 'heavy'] as const).map((value) => (
-              <Chip
-                key={value}
-                label={value === 'unspecified' ? 'Add details later' : FLOW_LABELS[value]}
-                selected={flow === value}
-                onPress={() => setFlow(value)}
-              />
-            ))}
-          </View>
-          <Text style={common.small}>
-            Existing daily flow and other details are kept. New period days record bleeding; “Add
-            details later” leaves its level unspecified.
-          </Text>
+          {!!start && !choosing && (
+            <View style={[common.card, { gap: 12 }]}>
+              <Text accessibilityRole="header" style={common.label}>
+                Daily flow · optional
+              </Text>
+              <Text style={common.small}>
+                Leave the level unset if you don’t remember. Other daily details are kept.
+              </Text>
+              {!days.length && (
+                <Text accessibilityRole="alert" style={common.error}>
+                  Choose up to 366 days, with the finish on or after the start.
+                </Text>
+              )}
+              {days.slice(page * 20, page * 20 + 20).map((date) => {
+                const existing = journal.entries[date];
+                const conflict =
+                  existing?.flowRecorded &&
+                  (existing.flow === 'none' || existing.flow === 'spotting');
+                return (
+                  <View
+                    key={date}
+                    style={{ gap: 6, borderTopWidth: 1, borderColor: colors.line, paddingTop: 10 }}
+                  >
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        gap: 10,
+                      }}
+                    >
+                      <View style={{ minWidth: 90, flexBasis: 90, flexGrow: 1 }}>
+                        <Text style={common.label}>
+                          {formatDay(date, { month: 'short', day: 'numeric' })}
+                        </Text>
+                        <Text style={common.small}>
+                          {date === start
+                            ? 'First day'
+                            : date === end
+                              ? 'Last day'
+                              : formatDay(date, { weekday: 'long' })}
+                        </Text>
+                      </View>
+                      <Button
+                        secondary
+                        icon={ChevronDown}
+                        label={FLOW_LABELS[flowFor(date)]}
+                        accessibilityLabel={`Flow on ${label(date)}: ${FLOW_LABELS[flowFor(date)]}`}
+                        disabled={!!conflict}
+                        onPress={() => setFlowDay(date)}
+                        style={{ flexBasis: 185, flexGrow: 2 }}
+                      />
+                    </View>
+                    {conflict && (
+                      <Text style={common.error}>
+                        Recorded {FLOW_LABELS[existing.flow].toLowerCase()}. Review this day in the
+                        daily journal before saving this range.
+                      </Text>
+                    )}
+                  </View>
+                );
+              })}
+              {days.length > 20 && (
+                <>
+                  <Text accessibilityLiveRegion="polite" style={common.small}>
+                    Days {page * 20 + 1}–{Math.min(days.length, page * 20 + 20)} of {days.length}.
+                    All pages are saved together.
+                  </Text>
+                  <View style={common.wrap}>
+                    <Button
+                      secondary
+                      label="Previous days"
+                      disabled={page === 0}
+                      onPress={() => {
+                        setFlowPage(page - 1);
+                        onViewChange();
+                      }}
+                    />
+                    <Button
+                      secondary
+                      label="Next days"
+                      disabled={page === lastPage}
+                      onPress={() => {
+                        setFlowPage(page + 1);
+                        onViewChange();
+                      }}
+                    />
+                  </View>
+                </>
+              )}
+              <Text style={common.small}>
+                Saving dates records bleeding. An unset level does not mean “No bleeding”.
+              </Text>
+            </View>
+          )}
           {!!start && (
             <Text style={common.label}>
               {end
@@ -275,12 +371,25 @@ export function PeriodRangeEditor({
           )}
           <Button
             label="Save period"
-            disabled={!start}
+            disabled={!days.length || !!choosing}
             onPress={() => {
               try {
                 let changed = false;
                 update((current) => {
-                  const next = applyPeriodRange(current, { start, end, flow }, today);
+                  const next = applyPeriodRange(
+                    current,
+                    {
+                      start,
+                      end,
+                      flow: 'unspecified',
+                      dailyFlows: Object.fromEntries(
+                        Object.entries(dailyFlows).filter(
+                          ([date]) => date >= start && date <= (end ?? start),
+                        ),
+                      ),
+                    },
+                    today,
+                  );
                   changed = next !== current;
                   return changed ? { ...next, selectedDate: start } : next;
                 });
@@ -299,6 +408,57 @@ export function PeriodRangeEditor({
           <Button secondary label="Cancel" onPress={close} />
         </>
       )}
+      <Modal
+        visible={flowDay !== null}
+        transparent
+        animationType="none"
+        onRequestClose={() => setFlowDay(null)}
+      >
+        <View
+          style={{ flex: 1, justifyContent: 'center', padding: 20, backgroundColor: '#00000066' }}
+        >
+          <View
+            accessibilityViewIsModal
+            style={[
+              common.card,
+              { maxHeight: '90%', width: '100%', maxWidth: 460, alignSelf: 'center', gap: 12 },
+            ]}
+          >
+            <Text accessibilityRole="header" style={common.heading}>
+              Flow · {flowDay ? label(flowDay) : ''}
+            </Text>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+              {flowDay &&
+                PERIOD_FLOWS.map((value) => (
+                  <Chip
+                    key={value}
+                    label={FLOW_LABELS[value]}
+                    selected={flowFor(flowDay) === value}
+                    onPress={() => {
+                      setDailyFlows((previous) => ({ ...previous, [flowDay]: value }));
+                      setFlowDay(null);
+                    }}
+                  />
+                ))}
+              {flowDay && dailyFlows[flowDay] !== undefined && (
+                <Button
+                  quiet
+                  label="Keep existing flow"
+                  onPress={() => {
+                    setDailyFlows((previous) => {
+                      const next = { ...previous };
+                      delete next[flowDay];
+                      return next;
+                    });
+                    setFlowDay(null);
+                  }}
+                />
+              )}
+            </ScrollView>
+            <Button secondary label="Cancel flow change" onPress={() => setFlowDay(null)} />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

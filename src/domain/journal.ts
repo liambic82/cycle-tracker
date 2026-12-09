@@ -61,9 +61,9 @@ import {
 export const FLOWS = ['none', 'spotting', 'unspecified', 'light', 'medium', 'heavy'] as const;
 export type Flow = (typeof FLOWS)[number];
 export const FLOW_LABELS: Record<Flow, string> = {
-  none: 'None',
+  none: 'No bleeding',
   spotting: 'Spotting',
-  unspecified: 'Bleeding · flow not specified',
+  unspecified: 'Bleeding · level not set',
   light: 'Light',
   medium: 'Medium',
   heavy: 'Heavy',

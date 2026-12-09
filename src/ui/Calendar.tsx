@@ -2,27 +2,27 @@ import React, {
   forwardRef,
   useEffect,
   useImperativeHandle,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import {
-  FlatList,
-  Platform,
+  BackHandler,
+  ScrollView,
   Pressable,
   Text,
   TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
-import { ArrowDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { formatDay, monthCells, monthKey, validDay, type Day } from '../domain/dates';
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { formatDay, monthKey, validDay, type Day } from '../domain/dates';
 import { hasEntry, FLOW_LABELS, type Journal } from '../domain/journal';
 import { cycleDayLookup, flowState } from '../domain/history';
 import { Button, Chip } from './components';
 import { useTheme } from './theme';
 import { CalendarWeeks } from './CalendarWeeks';
+import { ScreenHeading } from './ScreenHeading';
 
 export type CalendarView = 'year' | 'month';
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -96,7 +96,7 @@ function DayGrid({
               </Text>
               {!mini && (
                 <View style={{ height: 4, flexDirection: 'row', gap: 3 }}>
-                  {(hasEntry(entry) || medicalCount > 0) && (
+                  {(day === today || hasEntry(entry) || medicalCount > 0) && (
                     <View
                       style={{
                         width: entry?.periodStart ? 9 : 4,
@@ -137,7 +137,7 @@ function DayGrid({
                 ) : (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${formatDay(day, { month: 'long', day: 'numeric', year: 'numeric' })}${day === today ? ', today' : ''}${cycle === null ? '' : `, cycle day ${cycle}`}, ${state === 'unknown' ? 'flow not logged' : state === 'none' ? 'no flow' : entry && FLOW_LABELS[entry.flow]}${hasEntry(entry) ? ', logged' : ''}${medicalCount ? `, ${medicalCount} medical records` : ''}`}
+                    accessibilityLabel={`${formatDay(day, { month: 'long', day: 'numeric', year: 'numeric' })}${day === today ? ', today' : ''}${cycle === null ? '' : `, cycle day ${cycle}`}, ${state === 'unknown' ? 'flow not logged' : state === 'none' ? 'no bleeding' : entry && FLOW_LABELS[entry.flow]}${hasEntry(entry) ? ', logged' : ''}${medicalCount ? `, ${medicalCount} medical records` : ''}`}
                     accessibilityState={{ selected: chosen }}
                     aria-pressed={chosen}
                     onPress={() => onOpenDay(day)}
@@ -151,7 +151,7 @@ function DayGrid({
                       borderRadius: 10,
                       borderWidth: chosen || day === today ? 1.5 : 0,
                       borderColor: colors.plum,
-                      opacity: pressed ? 0.65 : day > today ? 0.45 : 1,
+                      opacity: pressed ? 0.65 : day > today && !chosen ? 0.45 : 1,
                     })}
                   >
                     {content}
@@ -169,7 +169,22 @@ export interface CalendarHandle {
   rememberPosition(open: () => void): void;
   restorePosition(): void;
 }
-type ScrollTarget = 'top' | 'controls' | 'months' | 'return';
+export type CalendarNavigation = {
+  homeMonth: Day;
+  archive: boolean;
+  archiveMonth: Day;
+  archiveView: CalendarView;
+  year: number;
+};
+export function initialCalendarNavigation(today: Day): CalendarNavigation {
+  return {
+    homeMonth: monthKey(today),
+    archive: false,
+    archiveMonth: monthKey(today),
+    archiveView: 'month',
+    year: Number(today.slice(0, 4)),
+  };
+}
 export const Calendar = forwardRef<
   CalendarHandle,
   {
@@ -178,461 +193,414 @@ export const Calendar = forwardRef<
     onSelect: (date: Day) => void;
     onOpenDay: (date: Day) => void;
     compact: boolean;
-    view: CalendarView;
-    changeView: (view: CalendarView) => void;
+    navigation: CalendarNavigation;
+    changeNavigation: (value: CalendarNavigation) => void;
+    active: boolean;
     header: React.ReactNode;
     addPeriod: () => void;
     explore: React.ReactNode;
   }
 >(function Calendar(
-  { journal, today, onSelect, onOpenDay, compact, view, changeView, header, addPeriod, explore },
+  {
+    journal,
+    today,
+    onSelect,
+    onOpenDay,
+    compact,
+    navigation,
+    changeNavigation,
+    active,
+    header,
+    addPeriod,
+    explore,
+  },
   ref,
 ) {
   const { colors, common, dark } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const scale = Math.max(1, fontScale);
-  const cellHeight = Math.ceil(48 * scale);
-  // Reserve wrapping space for long month names at enlarged Android text sizes.
-  const monthHeadingHeight = 28 * scale * (scale > 1.2 ? Math.ceil(scale * 1.5) : 1) + 8;
-  // Exact row heights keep continuous month scrolling anchored through prepends.
-  const monthHeight = (month: Day) =>
-    (monthCells(month).length / 7) * cellHeight + monthHeadingHeight + 19 * scale + 31;
+  const cellHeight = Math.ceil(48 * Math.max(1, fontScale));
   const selected = journal.selectedDate;
-  const [first, setFirst] = useState(monthKey(selected));
-  const [count, setCount] = useState(3);
-  const [year, setYear] = useState(Number(selected.slice(0, 4)));
+  const currentMonth = monthKey(today);
+  const nearMonths = useMemo(
+    () => [-1, 0, 1].map((n) => monthKey(currentMonth, n)).filter(validDay),
+    [currentMonth],
+  );
+  const shownHome = nearMonths.includes(navigation.homeMonth) ? navigation.homeMonth : currentMonth;
+  const scroll = useRef<ScrollView>(null);
+  const offset = useRef(0);
+  const savedOffset = useRef(0);
+  const previousSelection = useRef(selected);
   const [jump, setJump] = useState(false);
   const [dateInput, setDateInput] = useState(selected);
   const [error, setError] = useState('');
-  const list = useRef<FlatList<string>>(null);
-  const viewportNode = useRef<View>(null);
-  const headerNode = useRef<View>(null);
-  const controlsNode = useRef<View>(null);
-  const headerHeight = useRef(0);
-  const y = useRef(0);
-  const savedMonthOffset = useRef(0);
-  const pendingOffset = useRef<number | null>(null);
-  const lastPrepend = useRef(0);
-  const navigation = useRef<{ id: number; target: ScrollTarget } | null>(null);
-  const navigationId = useRef(0);
-  const navigationFrame = useRef<number | null>(null);
-  const [navigationRevision, setNavigationRevision] = useState(0);
-  const scrollTo = (offset: number) => {
-    y.current = Math.max(0, offset);
-    list.current?.scrollToOffset({ offset: y.current, animated: false });
-  };
-  const navigate = (target: ScrollTarget) => {
-    pendingOffset.current = null;
-    navigation.current = { id: ++navigationId.current, target };
-    lastPrepend.current = Date.now();
-    setNavigationRevision((n) => n + 1);
-  };
-  const settleNavigation = () => {
-    if (!navigation.current) return;
-    if (navigationFrame.current !== null) cancelAnimationFrame(navigationFrame.current);
-    // Measure committed native layout, not the previous view's cached header height.
-    // Content-size/onLayout events can reschedule this while the view is settling.
-    navigationFrame.current = requestAnimationFrame(() => {
-      navigationFrame.current = requestAnimationFrame(() => {
-        navigationFrame.current = null;
-        const request = navigation.current;
-        const header = headerNode.current;
-        if (!request || !header) return;
-        const finish = (offset: number) => {
-          if (navigation.current?.id !== request.id) return;
-          scrollTo(offset);
-          navigation.current = null;
-          lastPrepend.current = Date.now();
-        };
-        if (request.target === 'top') finish(0);
-        else if (request.target === 'months' || request.target === 'return') {
-          header.measure((_x, _y, _width, height) =>
-            finish(height + (request.target === 'return' ? savedMonthOffset.current : 0)),
-          );
-        } else {
-          const node = controlsNode.current;
-          node?.measureLayout(
-            header,
-            (_x, offset) => finish(offset),
-            () => {},
-          );
-        }
-      });
-    });
-  };
-  useLayoutEffect(settleNavigation, [navigationRevision, view, first, count]);
-  useEffect(
-    () => () => {
-      navigation.current = null;
-      if (navigationFrame.current !== null) cancelAnimationFrame(navigationFrame.current);
-    },
-    [],
-  );
-  useImperativeHandle(ref, () => ({
-    top: () => navigate('top'),
-    rememberPosition: (open) => {
-      const id = ++navigationId.current;
-      navigation.current = null;
-      savedMonthOffset.current = y.current - headerHeight.current;
-      const header = headerNode.current;
-      const viewport = viewportNode.current;
-      if (!header || !viewport) {
-        open();
-        return;
-      }
-      // Native scroll events are throttled; measure the visible position before opening.
-      header.measureInWindow((_x, headerY, _width, height) => {
-        viewport.measureInWindow((_vx, viewportY) => {
-          if (id !== navigationId.current || viewportNode.current !== viewport) return;
-          if (height > 0) savedMonthOffset.current = viewportY - headerY - height;
-          open();
-        });
-      });
-    },
-    restorePosition: () => navigate('return'),
-  }));
   const dayNumber = useMemo(() => cycleDayLookup(journal, today), [journal, today]);
-  const months =
-    view === 'month'
-      ? Array.from({ length: count }, (_, i) => monthKey(first, i)).filter(validDay)
-      : [];
-  const prepend = (showEarlier = false) => {
-    if (first <= '1900-01-01' || pendingOffset.current !== null || navigation.current) return;
-    const earlier = monthKey(first, -3) < '1900-01-01' ? '1900-01-01' : monthKey(first, -3);
-    const extra =
-      (Number(first.slice(0, 4)) - Number(earlier.slice(0, 4))) * 12 +
-      Number(first.slice(5, 7)) -
-      Number(earlier.slice(5, 7));
-    pendingOffset.current = showEarlier
-      ? headerHeight.current
-      : y.current +
-        Array.from({ length: extra }, (_, i) => monthHeight(monthKey(earlier, i))).reduce(
-          (a, b) => a + b,
-          0,
-        );
-    lastPrepend.current = Date.now();
-    setFirst(earlier);
-    setCount((n) => n + extra);
+  const toTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
+  const returnHome = () => {
+    changeNavigation({ ...navigation, archive: false });
+    setJump(false);
+    setError('');
+    toTop();
   };
+  useImperativeHandle(ref, () => ({
+    top: returnHome,
+    rememberPosition: (open) => {
+      savedOffset.current = offset.current;
+      open();
+    },
+    restorePosition: () => {
+      requestAnimationFrame(() =>
+        scroll.current?.scrollTo({ y: savedOffset.current, animated: false }),
+      );
+    },
+  }));
   useEffect(() => {
-    if (pendingOffset.current === null) return;
-    const offset = pendingOffset.current;
-    const frame = requestAnimationFrame(() => {
-      if (pendingOffset.current === null) return;
-      scrollTo(offset);
-      pendingOffset.current = null;
+    if (!nearMonths.includes(navigation.homeMonth))
+      changeNavigation({ ...navigation, homeMonth: currentMonth });
+  }, [currentMonth, navigation.homeMonth]);
+  useEffect(() => {
+    if (previousSelection.current === selected) return;
+    previousSelection.current = selected;
+    const target = monthKey(selected);
+    // Adjacent-day editing may cross a month; keep its date visible on return.
+    if (navigation.archive) {
+      if (target !== navigation.archiveMonth)
+        changeNavigation({ ...navigation, archiveMonth: target, year: Number(target.slice(0, 4)) });
+    } else if (nearMonths.includes(target)) {
+      if (target !== shownHome) changeNavigation({ ...navigation, homeMonth: target });
+    } else
+      changeNavigation({
+        ...navigation,
+        archive: true,
+        archiveMonth: target,
+        archiveView: 'month',
+        year: Number(target.slice(0, 4)),
+      });
+  }, [selected]);
+  useEffect(() => {
+    if (!active || !navigation.archive) return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      returnHome();
+      return true;
     });
-    return () => cancelAnimationFrame(frame);
-  }, [first, count]);
-  const go = (date: Day) => {
-    if (!validDay(date)) {
+    return () => listener.remove();
+  }, [active, navigation]);
+  const goToday = () => {
+    changeNavigation({ ...navigation, archive: false, homeMonth: currentMonth });
+    onSelect(today);
+    toTop();
+  };
+  const goDate = () => {
+    if (!validDay(dateInput)) {
       setError('Use a real date from 1900 to 2199, like 2026-10-09.');
       return;
     }
-    navigate(view === 'year' ? 'controls' : 'months');
-    setFirst(monthKey(date));
-    setCount(3);
-    setYear(Number(date.slice(0, 4)));
-    onSelect(date);
+    changeNavigation({
+      ...navigation,
+      archive: true,
+      archiveMonth: monthKey(dateInput),
+      archiveView: 'month',
+      year: Number(dateInput.slice(0, 4)),
+    });
+    onSelect(dateInput);
     setJump(false);
     setError('');
+    toTop();
   };
-  const chooseView = (next: CalendarView) => {
-    navigate('controls');
-    changeView(next);
-    setYear(Number(selected.slice(0, 4)));
-  };
-  return (
-    <View ref={viewportNode} collapsable={false} style={{ flex: 1 }}>
-      <FlatList
-        ref={list}
-        style={{ flex: 1, ...(Platform.OS === 'web' ? { overflowAnchor: 'none' } : {}) }}
-        data={months}
-        keyExtractor={(m) => m}
-        keyboardShouldPersistTaps="handled"
-        initialNumToRender={3}
-        maxToRenderPerBatch={3}
-        windowSize={5}
-        contentContainerStyle={{
-          width: '100%',
-          maxWidth: 900,
-          alignSelf: 'center',
-          paddingHorizontal: compact ? 16 : 28,
-          paddingBottom: 32,
-        }}
-        getItemLayout={(_, index) => ({
-          length: monthHeight(months[index]!),
-          offset:
-            headerHeight.current +
-            months.slice(0, index).reduce((sum, month) => sum + monthHeight(month), 0),
-          index,
-        })}
-        onScroll={(event) => {
-          const offset = event.nativeEvent.contentOffset.y,
-            previous = y.current;
-          y.current = offset;
-          if (
-            view === 'month' &&
-            !navigation.current &&
-            offset < previous - 1 &&
-            offset > headerHeight.current - 40 &&
-            offset < headerHeight.current + monthHeight(first) * 0.7 &&
-            Date.now() - lastPrepend.current > 800
-          )
-            prepend();
-        }}
-        scrollEventThrottle={32}
-        onContentSizeChange={settleNavigation}
-        onEndReachedThreshold={0.4}
-        onEndReached={() => {
-          if (
-            view === 'month' &&
-            !navigation.current &&
-            y.current > headerHeight.current &&
-            validDay(monthKey(first, count))
-          )
-            setCount((n) => n + 3);
-        }}
-        ListHeaderComponent={
+  const legend = (
+    <View style={[common.wrap, { gap: 10, marginTop: 10 }]}>
+      {[
+        [colors.rose, 'Bleeding'],
+        [colors.sand, 'Spotting'],
+        [colors.sage, 'No bleeding'],
+        [colors.paper, 'Not logged'],
+      ].map(([color, label]) => (
+        <View key={label} style={[common.row, { gap: 5 }]}>
           <View
-            ref={headerNode}
-            collapsable={false}
-            onLayout={(event) => {
-              const height = event.nativeEvent.layout.height;
-              const previous = headerHeight.current;
-              headerHeight.current = height;
-              if (
-                previous > 0 &&
-                height !== previous &&
-                // Scroll offsets may be rounded to whole pixels while layout is fractional.
-                y.current >= previous - 1 &&
-                !navigation.current &&
-                pendingOffset.current === null
-              ) {
-                const offset = y.current + height - previous;
-                scrollTo(offset);
-              }
-              settleNavigation();
+            style={{
+              width: 10,
+              height: 10,
+              backgroundColor: color,
+              borderWidth: 1,
+              borderColor: colors.line,
             }}
-            style={{ gap: 12, paddingTop: 12 }}
-          >
-            {header}
-            <View ref={controlsNode} collapsable={false} style={{ gap: 6, paddingBottom: 8 }}>
-              <View style={common.between}>
-                <Text accessibilityRole="header" style={[common.heading, { flexShrink: 1 }]}>
-                  Your calendar
+          />
+          <Text style={common.small}>{label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+  const selectedCaption = (
+    <Text accessibilityLiveRegion="polite" style={common.small}>
+      Selected: {formatDay(selected, { month: 'short', day: 'numeric', year: 'numeric' })} ·{' '}
+      {dayNumber(selected) === null ? 'Cycle day unknown' : `Cycle day ${dayNumber(selected)}`}
+    </Text>
+  );
+  const monthGrid = (date: Day) => (
+    <DayGrid
+      journal={journal}
+      month={date}
+      today={today}
+      mini={false}
+      cellHeight={cellHeight}
+      dayNumber={dayNumber}
+      onOpenDay={onSelect}
+    />
+  );
+  return (
+    <ScrollView
+      ref={scroll}
+      style={{ flex: 1 }}
+      keyboardShouldPersistTaps="handled"
+      scrollEventThrottle={16}
+      onScroll={(event) => {
+        offset.current = event.nativeEvent.contentOffset.y;
+      }}
+      contentContainerStyle={{
+        width: '100%',
+        maxWidth: 1100,
+        alignSelf: 'center',
+        paddingHorizontal: compact ? 16 : 28,
+        paddingTop: 16,
+        paddingBottom: 32,
+        gap: 14,
+      }}
+    >
+      {navigation.archive ? (
+        <>
+          <Button
+            secondary
+            icon={ArrowLeft}
+            label="Back to Calendar"
+            onPress={returnHome}
+            style={{ alignSelf: 'flex-start' }}
+          />
+          <ScreenHeading style={common.heading}>Calendar history</ScreenHeading>
+          <View style={common.wrap}>
+            {(['month', 'year'] as const).map((view) => (
+              <Chip
+                key={view}
+                label={view === 'month' ? 'Month' : 'Year'}
+                selected={navigation.archiveView === view}
+                onPress={() => {
+                  changeNavigation({ ...navigation, archiveView: view });
+                  setJump(false);
+                  toTop();
+                }}
+              />
+            ))}
+            <Button
+              quiet
+              label="Find date"
+              onPress={() => {
+                setJump(!jump);
+                setDateInput(selected);
+                setError('');
+              }}
+            />
+          </View>
+          {jump && (
+            <View style={{ gap: 8 }}>
+              <TextInput
+                style={common.input}
+                value={dateInput}
+                onChangeText={setDateInput}
+                accessibilityLabel="Jump to date"
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor={colors.muted}
+                keyboardAppearance={dark ? 'dark' : 'light'}
+                maxLength={10}
+                onSubmitEditing={goDate}
+              />
+              <Button label="Go to date" onPress={goDate} />
+              {!!error && (
+                <Text accessibilityRole="alert" style={common.error}>
+                  {error}
                 </Text>
-                <Button label="Add period" onPress={addPeriod} />
+              )}
+            </View>
+          )}
+          {navigation.archiveView === 'year' ? (
+            <>
+              <View style={[common.between, { flexWrap: 'wrap', gap: 8 }]}>
+                <Button
+                  secondary
+                  label="Previous year"
+                  disabled={navigation.year <= 1900}
+                  onPress={() => changeNavigation({ ...navigation, year: navigation.year - 1 })}
+                />
+                <Text accessibilityRole="header" style={common.heading}>
+                  {navigation.year}
+                </Text>
+                <Button
+                  secondary
+                  label="Next year"
+                  disabled={navigation.year >= 2199}
+                  onPress={() => changeNavigation({ ...navigation, year: navigation.year + 1 })}
+                />
               </View>
               <View style={common.wrap}>
-                {(['month', 'year'] as CalendarView[]).map((mode) => (
-                  <Chip
-                    key={mode}
-                    label={`${mode[0]!.toUpperCase()}${mode.slice(1)}`}
-                    selected={mode === view}
-                    onPress={() => chooseView(mode)}
-                  />
+                {Array.from(
+                  { length: 12 },
+                  (_, i) => `${navigation.year}-${String(i + 1).padStart(2, '0')}-01`,
+                ).map((date) => (
+                  <Pressable
+                    key={date}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${formatDay(date, { month: 'long', year: 'numeric' })}`}
+                    onPress={() => {
+                      changeNavigation({ ...navigation, archiveMonth: date, archiveView: 'month' });
+                      toTop();
+                    }}
+                    style={{
+                      width: compact ? '47%' : '31%',
+                      flexGrow: 1,
+                      padding: 8,
+                      borderWidth: 1,
+                      borderColor: colors.line,
+                      borderRadius: 12,
+                      backgroundColor: colors.paper,
+                    }}
+                  >
+                    <Text style={common.label}>{formatDay(date, { month: 'long' })}</Text>
+                    <View
+                      pointerEvents="none"
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                      aria-hidden
+                    >
+                      <DayGrid
+                        journal={journal}
+                        month={date}
+                        today={today}
+                        mini
+                        dayNumber={dayNumber}
+                        onOpenDay={onSelect}
+                      />
+                    </View>
+                  </Pressable>
                 ))}
-                <Button quiet label="Today" onPress={() => go(today)} />
+              </View>
+            </>
+          ) : (
+            <View style={[common.card, { padding: 12 }]}>
+              <View style={[common.between, { gap: 6, marginBottom: 12 }]}>
                 <Button
                   quiet
-                  label="Find date"
+                  icon={ChevronLeft}
+                  label=""
+                  accessibilityLabel="Previous month"
+                  disabled={!validDay(monthKey(navigation.archiveMonth, -1))}
                   onPress={() => {
-                    setJump(!jump);
-                    setDateInput(selected);
-                    setError('');
+                    const date = monthKey(navigation.archiveMonth, -1);
+                    changeNavigation({
+                      ...navigation,
+                      archiveMonth: date,
+                      year: Number(date.slice(0, 4)),
+                    });
+                  }}
+                />
+                <Text
+                  accessibilityRole="header"
+                  style={[common.label, { flex: 1, textAlign: 'center', fontSize: 17 }]}
+                >
+                  {formatDay(navigation.archiveMonth, { month: 'long', year: 'numeric' })}
+                </Text>
+                <Button
+                  quiet
+                  icon={ChevronRight}
+                  label=""
+                  accessibilityLabel="Next month"
+                  disabled={!validDay(monthKey(navigation.archiveMonth, 1))}
+                  onPress={() => {
+                    const date = monthKey(navigation.archiveMonth, 1);
+                    changeNavigation({
+                      ...navigation,
+                      archiveMonth: date,
+                      year: Number(date.slice(0, 4)),
+                    });
                   }}
                 />
               </View>
-              {jump && (
-                <View style={{ gap: 8 }}>
-                  <TextInput
-                    style={common.input}
-                    value={dateInput}
-                    onChangeText={setDateInput}
-                    accessibilityLabel="Jump to date"
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={colors.muted}
-                    keyboardAppearance={dark ? 'dark' : 'light'}
-                    maxLength={10}
-                    onSubmitEditing={() => go(dateInput)}
-                  />
-                  <Button label="Go to date" onPress={() => go(dateInput)} />
-                  {!!error && (
-                    <Text accessibilityRole="alert" style={common.error}>
-                      {error}
-                    </Text>
-                  )}
-                </View>
-              )}
-              <>
-                <View style={common.wrap}>
-                  {[
-                    [colors.rose, 'Bleeding'],
-                    [colors.sand, 'Spotting'],
-                    [colors.sage, 'No flow'],
-                    [colors.paper, 'Not logged'],
-                  ].map(([color, label]) => (
-                    <View key={label} style={common.row}>
-                      <View
-                        style={{
-                          width: 10,
-                          height: 10,
-                          backgroundColor: color,
-                          borderWidth: 1,
-                          borderColor: colors.line,
-                        }}
-                      />
-                      <Text style={common.small}>{label}</Text>
-                    </View>
-                  ))}
-                </View>
-                <Text style={common.small}>Tap a date to open its journal.</Text>
-              </>
-              {view === 'year' && (
-                <>
-                  <View style={common.wrap}>
-                    <Button
-                      secondary
-                      label="Previous year"
-                      disabled={year <= 1900}
-                      onPress={() => setYear(year - 1)}
-                    />
-                    <Text accessibilityRole="header" style={common.heading}>
-                      {year}
-                    </Text>
-                    <Button
-                      secondary
-                      label="Next year"
-                      disabled={year >= 2199}
-                      onPress={() => setYear(year + 1)}
-                    />
-                  </View>
-                  <View style={common.wrap}>
-                    {Array.from(
-                      { length: 12 },
-                      (_, i) => `${year}-${String(i + 1).padStart(2, '0')}-01`,
-                    ).map((month) => (
-                      <Pressable
-                        key={month}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Open ${formatDay(month, { month: 'long', year: 'numeric' })}`}
-                        onPress={() => {
-                          navigate('months');
-                          setFirst(month);
-                          setCount(3);
-                          changeView('month');
-                        }}
-                        style={{
-                          width: compact ? '47%' : '31%',
-                          flexGrow: 1,
-                          padding: 8,
-                          borderRadius: 12,
-                          borderWidth: 1,
-                          borderColor: colors.line,
-                        }}
-                      >
-                        <Text style={common.label}>{formatDay(month, { month: 'long' })}</Text>
-                        <View
-                          pointerEvents="none"
-                          accessibilityElementsHidden
-                          importantForAccessibility="no-hide-descendants"
-                          aria-hidden
-                        >
-                          <DayGrid
-                            journal={journal}
-                            month={month}
-                            today={today}
-                            mini
-                            dayNumber={dayNumber}
-                            onOpenDay={onOpenDay}
-                          />
-                        </View>
-                      </Pressable>
-                    ))}
-                  </View>
-                </>
-              )}
+              {monthGrid(navigation.archiveMonth)}
+              {legend}
             </View>
-          </View>
-        }
-        renderItem={({ item: month }) => (
-          <View
-            style={{
-              height: monthHeight(month),
-              padding: 12,
-              borderWidth: 1,
-              borderColor: colors.line,
-              backgroundColor: colors.paper,
-              borderRadius: 12,
-            }}
-          >
-            <View style={[common.between, { height: monthHeadingHeight, marginBottom: 0 }]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Month before ${formatDay(month, { month: 'long', year: 'numeric' })}`}
-                disabled={!validDay(monthKey(month, -1))}
-                onPress={() => go(monthKey(month, -1))}
-                style={{
-                  minWidth: 44,
-                  minHeight: 44,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                }}
-              >
-                <ChevronLeft color={colors.plum} size={20} />
-              </Pressable>
-              <Text
-                style={[
-                  common.label,
-                  { flexShrink: 1, textAlign: 'center', fontSize: 17, lineHeight: 28 },
-                ]}
-              >
-                {formatDay(month, { month: 'long', year: 'numeric' })}
+          )}
+          {selectedCaption}
+          <Button
+            secondary
+            label="Add Details"
+            accessibilityLabel={`Add Details for ${formatDay(selected, { month: 'long', day: 'numeric', year: 'numeric' })}`}
+            onPress={() => onOpenDay(selected)}
+          />
+        </>
+      ) : (
+        <View
+          style={{
+            flexDirection: compact ? 'column' : 'row',
+            gap: compact ? 14 : 20,
+            alignItems: compact ? 'stretch' : 'flex-start',
+          }}
+        >
+          <View style={compact ? undefined : { width: 280 }}>{header}</View>
+          <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
+            <View style={common.between}>
+              <Text accessibilityRole="header" style={[common.heading, { flexShrink: 1 }]}>
+                Your calendar
               </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Month after ${formatDay(month, { month: 'long', year: 'numeric' })}`}
-                disabled={!validDay(monthKey(month, 1))}
-                onPress={() => go(monthKey(month, 1))}
-                style={{
-                  minWidth: 44,
-                  minHeight: 44,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                }}
-              >
-                <ChevronRight color={colors.plum} size={20} />
-              </Pressable>
+              <Button quiet label="Today" onPress={goToday} />
             </View>
-            <DayGrid
-              journal={journal}
-              month={month}
-              today={today}
-              mini={false}
-              cellHeight={cellHeight}
-              dayNumber={dayNumber}
-              onOpenDay={onOpenDay}
-            />
-          </View>
-        )}
-        ListFooterComponent={
-          view === 'month' ? (
-            <View style={{ paddingTop: 16 }}>
+            <View style={[common.row, { alignItems: 'stretch' }]}>
+              <Button label="Add period" onPress={addPeriod} style={{ flex: 1 }} />
               <Button
                 secondary
-                icon={ArrowDown}
-                label="Later months"
-                disabled={!validDay(monthKey(first, count))}
-                onPress={() => setCount((n) => n + 3)}
+                label="Add Details"
+                accessibilityLabel={`Add Details for ${formatDay(selected, { month: 'long', day: 'numeric', year: 'numeric' })}`}
+                onPress={() => onOpenDay(selected)}
+                style={{ flex: 1 }}
               />
             </View>
-          ) : null
-        }
-      />
-      <View style={{ paddingHorizontal: compact ? 16 : 28, backgroundColor: colors.paper }}>
-        {explore}
-      </View>
-    </View>
+            <View style={[common.between, { flexWrap: 'wrap', gap: 4 }]}>
+              <Text style={[common.label, { color: colors.plumDark }]}>Month</Text>
+              <Button
+                quiet
+                label="Calendar history"
+                icon={ChevronRight}
+                onPress={() => {
+                  changeNavigation({ ...navigation, archive: true });
+                  toTop();
+                }}
+              />
+            </View>
+            <View style={[common.card, { padding: 12, gap: 10 }]}>
+              <View style={common.wrap}>
+                {nearMonths.map((date) => (
+                  <Chip
+                    key={date}
+                    label={formatDay(date, {
+                      month: 'short',
+                      ...(date.slice(0, 4) !== currentMonth.slice(0, 4) ? { year: '2-digit' } : {}),
+                    })}
+                    accessibilityLabel={`Show ${formatDay(date, { month: 'long', year: 'numeric' })}`}
+                    selected={shownHome === date}
+                    onPress={() => changeNavigation({ ...navigation, homeMonth: date })}
+                  />
+                ))}
+              </View>
+              <Text
+                accessibilityRole="header"
+                style={[common.label, { textAlign: 'center', fontSize: 17 }]}
+              >
+                {formatDay(shownHome, { month: 'long', year: 'numeric' })}
+              </Text>
+              {monthGrid(shownHome)}
+              {legend}
+              {selectedCaption}
+              <Text style={common.small}>Select a date, then Add Details.</Text>
+            </View>
+            {explore}
+          </View>
+        </View>
+      )}
+    </ScrollView>
   );
 });

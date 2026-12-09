@@ -36,7 +36,8 @@ import app from './app.json';
 import { addCustomSymptom, cycleDay, starts, updateEntry } from './src/domain/journal';
 import { formatDay, toDay, type Day } from './src/domain/dates';
 import { AuthGate } from './src/ui/AuthGate';
-import { Calendar, type CalendarView, type CalendarHandle } from './src/ui/Calendar';
+import { Calendar, initialCalendarNavigation, type CalendarHandle } from './src/ui/Calendar';
+import { cycleDayLookup } from './src/domain/history';
 import { DayEditor, type DayEditorHandle } from './src/ui/DayEditor';
 import { History } from './src/ui/History';
 import { DataSettings } from './src/ui/DataSettings';
@@ -78,7 +79,9 @@ function CycleApp() {
   const minimumTabWidth = 60 * Math.max(1, fontScale) + 20;
   const navigationColumns =
     navigationWidth >= minimumTabWidth * 4 ? 4 : navigationWidth >= minimumTabWidth * 2 ? 2 : 1;
-  const [calendarView, setCalendarView] = useState<CalendarView>('month');
+  const [calendarNavigation, setCalendarNavigation] = useState(() =>
+    initialCalendarNavigation(toDay(new Date())),
+  );
   const calendarScroll = useRef<CalendarHandle>(null);
   const [exploreOpen, setExploreOpen] = useState(false);
   const [page, setPage] = useState<Page>('calendar');
@@ -145,8 +148,8 @@ function CycleApp() {
       setAddingPeriod(false);
       setAlertsOpen(false);
       setPage('calendar');
-      setCalendarView('month');
     }
+    setCalendarNavigation(initialCalendarNavigation(toDay(new Date())));
   }, [!!state.journal, state.recoveryError]);
   useEffect(() => {
     if (state.journal && !state.recoveryError && requestedAlerts && !draftAction) {
@@ -201,6 +204,7 @@ function CycleApp() {
     );
   const journal = state.journal;
   const day = cycleDay(journal, today);
+  const selectedCycleDay = cycleDayLookup(journal, today)(journal.selectedDate);
   const lastStart = starts(journal, today).at(-1);
   const select = (date: Day) => {
     const open = () => {
@@ -224,6 +228,7 @@ function CycleApp() {
     setAddingPeriod(false);
     setAlertsOpen(false);
     setPage('calendar');
+    setCalendarNavigation((value) => ({ ...value, archive: false }));
     calendarScroll.current?.top();
   };
   const undoNotice = state.deleted ? (
@@ -277,30 +282,56 @@ function CycleApp() {
       journal={journal}
       today={today}
       compact={!desktop}
-      view={calendarView}
+      navigation={calendarNavigation}
+      changeNavigation={setCalendarNavigation}
+      active={!editing && !state.obscured && !state.busy}
       onSelect={state.selectDate}
       onOpenDay={select}
-      changeView={(view) => {
-        setCalendarView(view);
-        setEditing(false);
-      }}
       addPeriod={() => setAddingPeriod(true)}
       header={
         <View style={{ gap: 8 }}>
           <View style={[common.card, { padding: 12, gap: 2, backgroundColor: colors.accentSoft }]}>
-            <View style={[common.between, { flexWrap: 'wrap', gap: 12 }]}>
-              <View>
-                <Text accessibilityRole="header" style={common.heading}>
+            <View style={{ flexDirection: fontScale > 1.2 ? 'column' : 'row', gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={common.small}>
+                  Today · {formatDay(today, { month: 'short', day: 'numeric' })}
+                </Text>
+                <Text
+                  accessibilityRole="header"
+                  style={[common.heading, { fontSize: 18, lineHeight: 24 }]}
+                >
                   {day ? `Cycle day ${day}` : 'Cycle day unknown'}
                 </Text>
+              </View>
+              <View
+                style={{
+                  flex: 1,
+                  borderLeftWidth: fontScale > 1.2 ? 0 : 1,
+                  borderTopWidth: fontScale > 1.2 ? 1 : 0,
+                  borderColor: colors.line,
+                  paddingLeft: fontScale > 1.2 ? 0 : 12,
+                  paddingTop: fontScale > 1.2 ? 8 : 0,
+                }}
+              >
                 <Text style={common.small}>
-                  Last period start:{' '}
-                  {lastStart
-                    ? formatDay(lastStart, { month: 'short', day: 'numeric', year: 'numeric' })
-                    : 'Not recorded'}
+                  Selected · {formatDay(journal.selectedDate, { month: 'short', day: 'numeric' })}
+                </Text>
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={[common.heading, { fontSize: 18, lineHeight: 24 }]}
+                >
+                  {selectedCycleDay === null
+                    ? 'Cycle day unknown'
+                    : `Cycle day ${selectedCycleDay}`}
                 </Text>
               </View>
             </View>
+            <Text style={common.small}>
+              Last period start:{' '}
+              {lastStart
+                ? formatDay(lastStart, { month: 'short', day: 'numeric', year: 'numeric' })
+                : 'Not recorded'}
+            </Text>
             <HormoneGuide />
           </View>
           {journal.preferences.sleepAutomation.enabled && (
@@ -372,7 +403,10 @@ function CycleApp() {
                   setAddingPeriod(false);
                   setAlertsOpen(false);
                   setPage(id);
-                  if (id === 'calendar') calendarScroll.current?.top();
+                  if (id === 'calendar') {
+                    setCalendarNavigation((value) => ({ ...value, archive: false }));
+                    calendarScroll.current?.top();
+                  }
                 }}
                 style={{
                   minHeight: 49,
@@ -696,7 +730,10 @@ function CycleApp() {
                   setAddingPeriod(false);
                   setAlertsOpen(false);
                   setPage(id);
-                  if (id === 'calendar') calendarScroll.current?.top();
+                  if (id === 'calendar') {
+                    setCalendarNavigation((value) => ({ ...value, archive: false }));
+                    calendarScroll.current?.top();
+                  }
                 }}
                 style={{
                   width: `${100 / navigationColumns}%`,

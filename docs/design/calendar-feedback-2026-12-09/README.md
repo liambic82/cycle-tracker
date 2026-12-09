@@ -1,6 +1,6 @@
 # Calendar, daily flow and history proposal
 
-**December 9, 2026 — awaiting owner approval.** This is a standalone design proposal addressing Clover's latest feedback. The production app remains **0.35.1 / build 44**. No app behavior, stored records, APK or store build changed. Clover did not identify the installed version in this feedback; it is not a full phone-validation pass.
+**December 9, 2026 — approved by the owner.** The owner replied “Approved” to this concrete proposal. Implementation is tracked in the [0.36.0 review](../../calendar-feedback-2026-12-09.md). The prototype and findings below record the original review against **0.35.1 / build 44**, before implementation. Clover did not identify the installed version in her feedback; it is not a full phone-validation pass.
 
 The proposal retains the existing plum palette, feminine clover identity, serif wordmark, sans-serif content and light/dark appearance. It does not introduce themes or backgrounds. The owner's [design-approval rule](../../../AGENTS.md) applies to this layout change.
 

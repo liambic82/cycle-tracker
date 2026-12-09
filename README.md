@@ -1,6 +1,6 @@
 # Trifelle
 
-A personal period and perimenopause tracker centered on a continuously scrolling calendar, daily symptoms, medication tracking, and useful records for doctor visits.
+A personal period and perimenopause tracker centered on a calendar, daily symptoms, medication tracking, and useful records for doctor visits.
 
 ## Product brief
 
@@ -13,6 +13,8 @@ The [initial feature requirements](https://docs.google.com/document/d/1tOEpyA0x_
 The [October 9 source review](docs/source-review-2026-10-09.md) incorporates all ten comments and nine reference screenshots, including calendar view choices, richer daily logging, configurable doctor reports, and everyday education.
 
 ## Current Android test build
+
+**Preview 0.36.0 / code 45** implements the approved calendar feedback: current-month/today startup, separate Calendar history, Today/Selected cycle days, Add Details, flow choices for individual period days, No bleeding wording and tighter newest-first charts. [Implementation and verification](docs/calendar-feedback-2026-12-09.md) · [Focused phone checks](docs/android-testing.md#0360-calendar-daily-flow-and-history). Journal format 12 remains unchanged. Physical-phone validation is separate; no store build is included.
 
 **Preview 0.35.1 / code 44** fixes Android reminders keeping the previous time zone after travel while the app process stays alive. Unlocking now rebuilds dates using the current zone. The [upgrade and reminder review](docs/android-upgrade-reminders-2026-12-08.md) records migration, recovery and notification checks with fictional data. Journal format 12 and the approved layout are unchanged. Clover's physical-phone feedback remains pending; no new store build is included.
 

@@ -478,11 +478,11 @@ export function DayEditor({
             <Text style={[common.small, { marginTop: 10 }]}>
               {entry.flowRecorded
                 ? entry.flow === 'none'
-                  ? 'Recorded: no flow.'
+                  ? 'Recorded: no bleeding.'
                   : entry.flow === 'unspecified'
                     ? 'Bleeding recorded. You can add the flow level whenever you like.'
                     : 'Flow recorded for this day.'
-                : 'Flow not logged yet. Choose None to record a day without flow.'}
+                : 'Flow not logged yet. Choose No bleeding to record a day without bleeding.'}
             </Text>
             {entry.flowRecorded && (
               <Button

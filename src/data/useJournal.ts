@@ -423,7 +423,9 @@ export function useJournal() {
       demoRef.current = false;
       setDemo(false);
       setExists(true);
-      setCurrent(session.journal);
+      // Date selection is presentation state. Opening a session must not reseal
+      // the vault just to return Home to today or create a daily health entry.
+      setCurrent({ ...session.journal, selectedDate: toDay(new Date()) });
       savedRevision.current = revision.current;
       setStatus('Saved on this device');
       await syncReminders(session.journal, session.vault.salt, revision.current, true);
@@ -686,7 +688,7 @@ export function useJournal() {
         secureRandomBytes,
         encryptJournal,
       );
-      setCurrent(restored.journal);
+      setCurrent({ ...restored.journal, selectedDate: toDay(new Date()) });
       savedRevision.current = revision.current;
       setDemo(false);
       demoRef.current = false;
@@ -705,8 +707,8 @@ export function useJournal() {
 
   return {
     selectDate: (date: Day) => {
-      if (current.current && current.current.selectedDate !== date)
-        update((value) => ({ ...value, selectedDate: date }));
+      if (current.current && !working.current && current.current.selectedDate !== date)
+        setCurrent({ ...current.current, selectedDate: date });
     },
     autoSleep,
     checkSleep: () => sleepImporter.check(true),

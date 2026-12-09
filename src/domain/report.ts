@@ -139,7 +139,7 @@ export function createDoctorReport(
   }
   if (selected('flow')) {
     const { counts, total } = flowTimeline(filtered, from, through);
-    const countsText = `${total} calendar days: ${counts.bleeding} with bleeding recorded, ${counts.spotting} spotting, ${counts.none} explicitly no flow, and ${counts.unknown} without a flow record.`;
+    const countsText = `${total} calendar days: ${counts.bleeding} with bleeding recorded, ${counts.spotting} spotting, ${counts.none} explicitly no bleeding, and ${counts.unknown} without a flow record.`;
     const heavy = dates.filter(
       (date) => journal.entries[date]!.flowRecorded && journal.entries[date]!.flow === 'heavy',
     );

@@ -1,5 +1,9 @@
 # Android preview testing
 
+## 0.36.0 calendar, daily flow and history
+
+Update without uninstalling using `artifacts/android/trifelle-preview-0.36.0-arm64-v8a.apk` (**build 45**), keeping a current encrypted backup. Follow the [focused calendar checks](calendar-feedback-2026-12-09.md#focused-phone-checks): current-month/today startup, separate Calendar history, Add Details, per-day flow, newest-first charts and reachable scrolling at enlarged text. Journal format 12 is unchanged. Browser/emulator results do not replace physical Pixel/Flip5, folding, TalkBack or reminder-delivery checks. No store build is included.
+
 ## 0.35.1 upgrade and reminder reliability
 
 Update without uninstalling using `artifacts/android/trifelle-preview-0.35.1-arm64-v8a.apk` (**build 44**). Keep a current encrypted backup. Journal format 12 and the approved doctor-summary layout are unchanged. Follow the [focused phone checklist](android-upgrade-reminders-2026-12-08.md#focused-phone-feedback), recording the installed version, scheduled and actual delivery times, and battery restrictions. The correction addresses reminders retaining the old time zone in a running Android app; unlock after travel to rebuild the schedule.

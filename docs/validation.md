@@ -1,5 +1,16 @@
 # Validation record
 
+## Approved calendar, daily flow and history — December 9, 2026
+
+**0.36.0 / build 45** implements the owner's approved proposal. [Scope, artifacts and phone checklist](calendar-feedback-2026-12-09.md).
+
+- `pnpm check`: TypeScript, generated-policy verification and **396 automated tests** pass, including per-day flow retention, encryption/reopen, atomic conflicts and range boundaries. Final typecheck also passes. Generated build/tool directories are excluded from TypeScript source discovery after an initial stalled invocation.
+- Final production web export and disposable real-browser checks pass at 320/390/1365 pixels, with light/dark visual review, current-day startup, select/details navigation, archive/year/date lookup, unknown future counts, bounded scrolling, newest-first chart pairing, long-range paging, cancellation and complete decrypted save comparison. A simulated month/year rollover updates the month choices and Today action; browsing and fresh unlock do not rewrite encrypted bytes.
+- The existing 0.35.1 installation upgrades on the stabilized API 36 AOSP emulator with an identical encrypted vault and pointer. Native per-day flow save retains all 365 prior entries, 54 medical records and complete attachment/medication contents, adding exactly five expected entries. Clean lock/reopen, Android Back, archive/details navigation, older-column horizontal scrolling, 200% text and flow-modal cancellation pass with inspected screenshots. No Trifelle crash or ANR appears in final logs; the emulator was restored to normal text and stopped.
+- Signed x86_64 and ARM64 preview APKs pass artifact/privacy/signature checks and contain the same compiled JavaScript. The ARM64 copy in the configured testing folder has the same verified SHA-256 as the retained local build. No store build/upload or new iOS binary was made.
+
+Android startup and enlarged-text lock-screen driver retries are documented in the review. Results use fictional records; Clover's latest feedback is not a new phone-validation pass. Physical Pixel/Flip5, TalkBack, folding, hardware biometric and reminder-delivery checks remain separate.
+
 ## Android reboot recovery — December 9, 2026
 
 The unchanged **0.35.1 / build 44** preview passes the previously incomplete end-to-end reboot check on a dedicated API 36 AOSP emulator. The isolated QA emulator was updated to 37.3.10 and configured with NVIDIA host graphics, VirtIO console, persistent userdata and no Quick Boot. Failed attempts and the final configuration are recorded in the [reboot report](android-reboot-2026-12-09.md).

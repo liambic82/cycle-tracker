@@ -112,7 +112,7 @@ test('flow statistics distinguish unlogged from explicit None and retain No obse
   const content = text(report);
   assert.ok(
     content.includes(
-      '39 calendar days: 3 with bleeding recorded, 0 spotting, 1 explicitly no flow, and 35 without a flow record',
+      '39 calendar days: 3 with bleeding recorded, 0 spotting, 1 explicitly no bleeding, and 35 without a flow record',
     ),
   );
   assert.ok(content.includes('Clots noticed: No'));

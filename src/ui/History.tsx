@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Flower2 } from 'lucide-react-native';
 import { addDays, formatDay, type Day } from '../domain/dates';
 import { history, type Journal } from '../domain/journal';
@@ -14,7 +14,7 @@ import { SleepHistory } from './SleepHistory';
 const FLOW_LABELS: Record<FlowState, string> = {
   bleeding: 'Bleeding',
   spotting: 'Spotting',
-  none: 'No flow',
+  none: 'No bleeding',
   unknown: 'Not logged',
 };
 
@@ -32,7 +32,8 @@ function TrendChart({
   explanation: string;
 }) {
   const { colors, common } = useTheme();
-  const latest = points.slice(-12);
+  const { fontScale } = useWindowDimensions();
+  const latest = points.slice(-12).reverse();
   const maximum = Math.max(1, ...latest.map((point) => point.value ?? 0));
   return (
     <View style={[common.card, { gap: 16 }]}>
@@ -61,7 +62,7 @@ function TrendChart({
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator
-            contentContainerStyle={{ gap: 12, paddingVertical: 8 }}
+            contentContainerStyle={{ gap: 4, paddingVertical: 8 }}
           >
             {latest.map(({ start, value }) => (
               <View
@@ -69,7 +70,11 @@ function TrendChart({
                 accessible
                 accessibilityRole="image"
                 accessibilityLabel={`${title}, cycle starting ${formatDay(start, { month: 'long', day: 'numeric', year: 'numeric' })}: ${value === null ? 'not yet recorded' : `${value} days`}`}
-                style={{ width: 62, gap: 7, alignItems: 'center' }}
+                style={{
+                  width: Math.ceil(52 * Math.max(1, fontScale)),
+                  gap: 7,
+                  alignItems: 'center',
+                }}
               >
                 <Text style={[common.label, { color }]}>{value ?? '—'}</Text>
                 <View style={{ height: 112, width: 36, justifyContent: 'flex-end' }}>
@@ -93,8 +98,8 @@ function TrendChart({
             ))}
           </ScrollView>
           <Text style={common.small}>
-            Most recent {latest.length} cycles, oldest to newest. Scroll sideways for more. — means
-            incomplete, not zero.
+            Most recent {latest.length} cycles, newest on the left. Scroll right for older cycles. —
+            means incomplete, not zero.
           </Text>
         </>
       ) : (
@@ -223,7 +228,7 @@ export function History({
                   <View
                     accessible
                     accessibilityRole="image"
-                    accessibilityLabel={`Flow timeline: ${timeline.counts.bleeding} bleeding days, ${timeline.counts.spotting} spotting days, ${timeline.counts.none} days recorded without flow, ${timeline.counts.unknown} days not logged`}
+                    accessibilityLabel={`Flow timeline: ${timeline.counts.bleeding} bleeding days, ${timeline.counts.spotting} spotting days, ${timeline.counts.none} days recorded without bleeding, ${timeline.counts.unknown} days not logged`}
                     style={{
                       height: 18,
                       flexDirection: 'row',
@@ -242,7 +247,7 @@ export function History({
                   </View>
                   <Text style={common.small}>
                     {timeline.counts.bleeding} bleeding · {timeline.counts.spotting} spotting ·{' '}
-                    {timeline.counts.none} no flow · {timeline.counts.unknown} not logged
+                    {timeline.counts.none} no bleeding · {timeline.counts.unknown} not logged
                   </Text>
                   <Button
                     secondary

@@ -106,6 +106,90 @@ test('exports distinguish bleeding with unspecified flow from unlogged and heavy
   const report = JSON.stringify(
     createDoctorReport(j, { ...defaultReportOptions(today), from: '2026-10-01' }, today),
   );
-  assert.match(report, /Bleeding · flow not specified/);
+  assert.match(report, /Bleeding · level not set/);
   assert.match(report, /Heavy flow recorded: 0/);
+});
+
+test('per-day period flow crosses leap day and preserves untouched observations', () => {
+  let source = updateEntry(emptyJournal(today), '2024-02-29', {
+    flow: 'heavy',
+    note: 'Keep this note',
+    symptoms: ['Cramps'],
+    cramps: 7,
+    sleep: { durationMinutes: 400, quality: 'good', wakings: 1 },
+  });
+  source = updateEntry(source, '2024-03-01', { flow: 'medium', note: 'Keep too' });
+  const before = JSON.stringify(source);
+  const choices = {
+    ...range,
+    dailyFlows: { '2024-02-28': 'light', '2024-03-01': 'heavy' } as const,
+  };
+  const next = applyPeriodRange(source, choices, today);
+  assert.equal(JSON.stringify(source), before);
+  assert.deepEqual(
+    Object.values(next.entries)
+      .map((e) => e.flow)
+      .sort(),
+    ['heavy', 'heavy', 'light', 'unspecified'],
+  );
+  assert.deepEqual(next.entries['2024-02-29'], source.entries['2024-02-29']);
+  assert.deepEqual(next.entries['2024-03-01'], { ...source.entries['2024-03-01'], flow: 'heavy' });
+  assert.equal(applyPeriodRange(next, choices, today), next);
+  assert.equal(next.version, 12);
+  const key = { key: randomBytes(32), salt: randomBytes(16).toString('hex') };
+  assert.deepEqual(openVaultWithKey(seal(next, key, randomBytes), key), next);
+});
+
+test('invalid daily overrides and late conflicts reject the entire range', () => {
+  const source = updateEntry(emptyJournal(today), range.end, { flow: 'none', note: 'Keep' });
+  const before = JSON.stringify(source);
+  for (const dailyFlows of [
+    { '2024-02-27': 'light' },
+    { '2024-03-03': 'heavy' },
+    { '2024-02-30': 'light' },
+    { '2024-02-29': 'none' },
+    { '2024-02-29': 'spotting' },
+    { '2024-02-29': undefined },
+    { '2024-02-28': 'light', '2024-03-02': 'heavy' },
+  ]) {
+    assert.throws(() =>
+      applyPeriodRange(
+        source,
+        { ...range, dailyFlows } as Parameters<typeof applyPeriodRange>[1],
+        today,
+      ),
+    );
+    assert.equal(JSON.stringify(source), before);
+  }
+});
+
+test('per-day input retains start-only semantics and the full 366-day limit', () => {
+  const single = applyPeriodRange(
+    emptyJournal(today),
+    {
+      start: range.start,
+      end: null,
+      flow: 'unspecified',
+      dailyFlows: { [range.start]: 'heavy' },
+    },
+    today,
+  );
+  assert.equal(single.entries[range.start]!.periodEnd, false);
+  assert.equal(history(single, today)[0]!.duration, null);
+  const year = applyPeriodRange(
+    emptyJournal(today),
+    {
+      start: '2024-01-01',
+      end: '2024-12-31',
+      flow: 'unspecified',
+      dailyFlows: { '2024-12-31': 'light' },
+    },
+    today,
+  );
+  assert.equal(Object.keys(year.entries).length, 366);
+  assert.equal(year.entries['2024-12-31']!.flow, 'light');
+  assert.throws(
+    () => applyPeriodRange(year, { start: '2024-01-01', end: '2025-01-01', flow: 'light' }, today),
+    /366/,
+  );
 });
