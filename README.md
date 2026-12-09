@@ -14,6 +14,8 @@ The [October 9 source review](docs/source-review-2026-10-09.md) incorporates all
 
 ## Current Android test build
 
+**Preview 0.35.1 / code 44** fixes Android reminders keeping the previous time zone after travel while the app process stays alive. Unlocking now rebuilds dates using the current zone. The [upgrade and reminder review](docs/android-upgrade-reminders-2026-12-08.md) records migration, recovery and notification checks with fictional data. Journal format 12 and the approved layout are unchanged. Clover's physical-phone feedback remains pending; no new store build is included.
+
 **Preview 0.35.0 / code 43** implements the approved doctor-summary review: collapsed phone sections, a desktop section index, 20-item previews, reachable export and direct links to affected text. Paging never removes selected content from the PDF. [Scope, verification and phone checks](docs/doctor-summary-review-2026-12-08.md). Journal format 12 is unchanged.
 
 **Preview 0.34.0 / code 42** expands offline doctor-summary PDF support to Chinese characters, Japanese kana, Korean Hangul and more symbols. The preview identifies unsupported text before export and points to the affected record. [Scope, limits and phone checks](docs/pdf-characters-2026-12-06.md). Journal format 12 is unchanged; Clover’s planned 0.33.0 testing remains pending. The last verified Play bundle remains 0.32.1.

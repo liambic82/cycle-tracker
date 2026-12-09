@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { reminderContent, REMINDER_PREFIX, TEST_REMINDER_ID } from '../domain/reminders';
 import { ReminderService, type ReminderBackend } from './reminderService';
+import { refreshDeviceClock } from './deviceClock';
 
 const CHANNEL = 'private-reminders';
 const owned = (id: string) => id.startsWith(REMINDER_PREFIX) || id === TEST_REMINDER_ID;
@@ -18,6 +19,7 @@ Notifications.setNotificationHandler({
 export const reminderBackend: ReminderBackend = {
   available: true,
   async permission(request) {
+    refreshDeviceClock();
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL, {
         name: 'Private reminders',

@@ -1,5 +1,9 @@
 # Architecture and security notes
 
+## Android device clock (0.35.1)
+
+`modules/cycle-clock` refreshes Hermes's cached local timezone before unlock and reminder planning, and on foreground return. The synchronous Expo function compares the current Android zone with the last applied zone, then invokes `IHermes::resetTimezoneCache()` on the JavaScript runtime's own thread. It never retains the runtime pointer or calls it from a broadcast/background thread. This corrects stale local dates and notification epochs after travel without restarting the app. No permission, persisted setting, journal access or background decryption is added. Locked reminders still require unlock/refresh to replan. Browser behavior and native iOS are separate. [Reproduction and checks](android-upgrade-reminders-2026-12-08.md).
+
 ## Unified local Alerts (0.32.0)
 
 Journal format **11** adds strict alert settings, user-authored cycle plans and occurrence dispositions. Formats 1–10 migrate with all new delivery types off. Existing medication/care opt-ins remain device-local and use the same serialized `ReminderService`; no second scheduler or server is introduced. Restore keeps definitions but clears device delivery and detailed wording. The encrypted envelope and biometric/passphrase keys are unchanged; new backups require 0.32.0+.

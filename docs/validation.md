@@ -1,5 +1,19 @@
 # Validation record
 
+## Android upgrades and reminder reliability — December 8, 2026
+
+**0.35.1 / build 44 / journal format 12 unchanged.** Installed testing reproduced and fixed stale reminder times after a running Android app changes time zones. A synchronous local native module refreshes the Hermes clock cache before unlock/planning and on foreground return. [Detailed evidence, reproducible checks and phone checklist](android-upgrade-reminders-2026-12-08.md).
+
+- `pnpm check` passes **393 tests**, TypeScript and generated privacy-page checks. New cases cover multiple dates across both DST transitions, clock rollback with snooze/completion, and service reconstruction after lost OS alarms. Production JavaScript exports pass for web, Android and iOS; native iOS is not established.
+- Dedicated API 36 x86_64 preview installs **0.32.0 → 0.35.0 → 0.35.1** preserve exact encrypted files at installation, all 365 daily entries/54 medical records, a PDF attachment, medication and Unicode notes. Alert migration retains opt-ins/dispositions and replaces obsolete IDs. Multi-day edit, independent snooze/completion, pause/resume and cold reopen pass.
+- Same-process New York/Los Angeles/Kiritimati changes produce correct native epochs and date-line cycle-day display after unlock. Permission revoke/grant clears/rebuilds the native queue while retaining choices.
+- After process termination without force-stop, a real custom notification arrives about 94 seconds after its requested time, within Android's observed inexact window. Tapping requires unlock and opens Alerts; private notes remain absent. Wrong-passphrase restore preserves the prior journal/choices; successful restore retains records/attachments/definitions and resets delivery/details. Turn-all-off and deletion remove the remaining native occurrences.
+- Reboot re-registration of both exact OS alarm epochs is observed before app reopening. A System UI ANR and subsequent emulator-process exit prevent a clean end-to-end reboot result; that limit remains explicit in the detailed report.
+
+Both final preview APKs pass package/signature/privacy, ZIP and ELF 16 KiB alignment checks. ARM64: **72,938,240 bytes**, SHA-256 `6bca904e5a3bb584c740c85d6c08abab97024c97fd917fdd0ea162054a971c2b`; x86_64: **73,498,015 bytes**, SHA-256 `02ae8591d131a599c741babb39683826ed632cdc79166e5ccfeec18bda9563cf`. The detailed functional run precedes a final correction to the backup minimum-version wording; the final APK's native libraries are byte-identical and its in-place update, complete record retention and visible corrected wording pass. [Artifact provenance](android-upgrade-reminders-2026-12-08.md#results) separates these runs. Physical-phone delivery, OEM battery behavior, hardware biometrics and native iOS remain separate. Clover's 0.35.0 feedback is pending. No new store build or Play upload is included.
+
+The final ARM64 APK was copied to the locally configured testing folder and the destination SHA-256 matched. The retained APK, fictional fixtures, captures, logs and checksums remain ignored under `artifacts/`; no records, build outputs, personal destination path or signing credentials enter Git.
+
 ## Doctor-summary review — December 8, 2026
 
 **0.35.0 / build 43 / journal format 12 unchanged.** The owner explicitly approved the concrete phone/desktop proposal before implementation. [Implemented behavior and focused phone checks](doctor-summary-review-2026-12-08.md). The review now has collapsible phone sections, a computer index, 20-item pages, a persistent export row and links to every affected text field. Preview paging never changes the complete selected export snapshot.

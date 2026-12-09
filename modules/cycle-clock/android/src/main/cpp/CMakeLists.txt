@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(trifelle_clock)
+find_package(ReactAndroid REQUIRED CONFIG)
+add_library(trifelle_clock SHARED CycleClock.cpp)
+target_link_libraries(trifelle_clock ReactAndroid::jsi)
+target_link_options(trifelle_clock PRIVATE "-Wl,-z,max-page-size=16384")

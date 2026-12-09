@@ -1,5 +1,11 @@
 # Android preview testing
 
+## 0.35.1 upgrade and reminder reliability
+
+Update without uninstalling using `artifacts/android/trifelle-preview-0.35.1-arm64-v8a.apk` (**build 44**). Keep a current encrypted backup. Journal format 12 and the approved doctor-summary layout are unchanged. Follow the [focused phone checklist](android-upgrade-reminders-2026-12-08.md#focused-phone-feedback), recording the installed version, scheduled and actual delivery times, and battery restrictions. The correction addresses reminders retaining the old time zone in a running Android app; unlock after travel to rebuild the schedule.
+
+Clover's 0.35.0 feedback remains pending and useful. Emulator upgrade, queue and delivery evidence does not establish Samsung/Pixel background behavior or hardware biometric operation. No store build is included.
+
 ## 0.35.0 doctor-summary review
 
 Follow the [focused report-review phone checks](doctor-summary-review-2026-12-08.md#focused-phone-checks): long sections, complete PDF content, multiple text-warning jumps, privacy exclusions, folding/large text/TalkBack, Android Back and export cancellation. Preview build 43 retains journal format 12. Automated and emulator checks remain separate from Pixel/Flip5 validation.

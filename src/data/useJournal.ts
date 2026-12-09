@@ -4,6 +4,7 @@ import { healthSleep } from './healthSleep';
 import { ForegroundSleepImporter, type AutoSleepState } from './foregroundSleepImporter';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
+import { refreshDeviceClock } from './deviceClock';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { journalStorage, replaceJournal, prepareJournalStorage } from './journalStorage';
 import { getRandomValues } from 'expo-crypto';
@@ -365,6 +366,7 @@ export function useJournal() {
     let salt: string | null = null;
     const openingEpoch = backgroundEpoch.current;
     try {
+      refreshDeviceClock();
       release = await acquireEditLease();
       await prepareJournalStorage();
       await recovery.resume();
@@ -592,6 +594,11 @@ export function useJournal() {
           void lock();
         }, 60000);
       } else {
+        try {
+          refreshDeviceClock();
+        } catch {
+          /* Unlock/scheduling report clock failures. */
+        }
         setBiometricAvailable(biometrics.available());
         if (timer) clearTimeout(timer);
         if (hiddenAt && Date.now() - hiddenAt >= 60000) void lock();
