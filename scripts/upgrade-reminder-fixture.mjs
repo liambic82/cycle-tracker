@@ -13,7 +13,8 @@ import { alertOccurrences } from '../src/domain/alerts.ts';
 import { planReminders } from '../src/domain/reminders.ts';
 import { newKey, openVault, sealSerializedJournal } from '../src/domain/vault.ts';
 
-const out = 'artifacts/qa/upgrade-reminders';
+const out = process.env.TRIFELLE_QA_OUTPUT || 'artifacts/qa/upgrade-reminders';
+assert.match(out, /^artifacts\/qa\/[a-z0-9-]+$/, 'Use a named, ignored QA output directory');
 const password = 'Fictional native QA 2026';
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const [

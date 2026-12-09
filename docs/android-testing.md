@@ -6,6 +6,8 @@ Update without uninstalling using `artifacts/android/trifelle-preview-0.35.1-arm
 
 Clover's 0.35.0 feedback remains pending and useful. Emulator upgrade, queue and delivery evidence does not establish Samsung/Pixel background behavior or hardware biometric operation. No store build is included.
 
+The [December 9 reboot follow-up](android-reboot-2026-12-09.md) passes on the unchanged 0.35.1 APK: two clean emulator reboots, alarm restoration before app opening, actual delivery, passphrase-gated routing to Alerts and full journal retention. Keep the physical-phone reboot check above; Android delivered the emulator's reminder about 106 seconds after the requested time, so record actual arrival rather than assuming exact timing.
+
 ## 0.35.0 doctor-summary review
 
 Follow the [focused report-review phone checks](doctor-summary-review-2026-12-08.md#focused-phone-checks): long sections, complete PDF content, multiple text-warning jumps, privacy exclusions, folding/large text/TalkBack, Android Back and export cancellation. Preview build 43 retains journal format 12. Automated and emulator checks remain separate from Pixel/Flip5 validation.

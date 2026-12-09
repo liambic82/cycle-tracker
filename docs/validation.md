@@ -1,5 +1,16 @@
 # Validation record
 
+## Android reboot recovery — December 9, 2026
+
+The unchanged **0.35.1 / build 44** preview passes the previously incomplete end-to-end reboot check on a dedicated API 36 AOSP emulator. The isolated QA emulator was updated to 37.3.10 and configured with NVIDIA host graphics, VirtIO console, persistent userdata and no Quick Boot. Failed attempts and the final configuration are recorded in the [reboot report](android-reboot-2026-12-09.md).
+
+- Two consecutive reboots complete in **17.44 and 19.80 seconds** to the verified ready state in the same host process, with changed Android boot IDs and no ANR/fatal crash. All expected native alarm epochs reappear before app launch.
+- Exact encrypted file/pointer and opt-ins survive both reboots. Normal reopen, unlock and comparisons retain all **365 daily entries, 54 medical records, attachment bytes, medication/Unicode content and saved alert state**, with no duplicate alarm registrations.
+- Actual notification delivery occurs before reopening the app, **106.187 seconds after the requested time**. Tapping requires the passphrase and opens Alerts; private notes are absent, and the other two future occurrences remain queued.
+- Turning all reminders off clears the queue and device opt-ins, retains the records and allows normal emulator shutdown. QA script syntax, output-path guard and formatting checks pass.
+
+This closes the bounded emulator reboot gap; it does not establish physical Pixel/Flip5 behavior, overnight Doze, hardware biometrics or delivery before first credential unlock. The existing APKs are unchanged. No new app build, store build or Play upload was made, and no new physical-device result was supplied.
+
 ## Android upgrades and reminder reliability — December 8, 2026
 
 **0.35.1 / build 44 / journal format 12 unchanged.** Installed testing reproduced and fixed stale reminder times after a running Android app changes time zones. A synchronous local native module refreshes the Hermes clock cache before unlock/planning and on foreground return. [Detailed evidence, reproducible checks and phone checklist](android-upgrade-reminders-2026-12-08.md).
@@ -8,7 +19,7 @@
 - Dedicated API 36 x86_64 preview installs **0.32.0 → 0.35.0 → 0.35.1** preserve exact encrypted files at installation, all 365 daily entries/54 medical records, a PDF attachment, medication and Unicode notes. Alert migration retains opt-ins/dispositions and replaces obsolete IDs. Multi-day edit, independent snooze/completion, pause/resume and cold reopen pass.
 - Same-process New York/Los Angeles/Kiritimati changes produce correct native epochs and date-line cycle-day display after unlock. Permission revoke/grant clears/rebuilds the native queue while retaining choices.
 - After process termination without force-stop, a real custom notification arrives about 94 seconds after its requested time, within Android's observed inexact window. Tapping requires unlock and opens Alerts; private notes remain absent. Wrong-passphrase restore preserves the prior journal/choices; successful restore retains records/attachments/definitions and resets delivery/details. Turn-all-off and deletion remove the remaining native occurrences.
-- Reboot re-registration of both exact OS alarm epochs is observed before app reopening. A System UI ANR and subsequent emulator-process exit prevent a clean end-to-end reboot result; that limit remains explicit in the detailed report.
+- Reboot re-registration of both exact OS alarm epochs is observed before app reopening. A System UI ANR and subsequent emulator-process exit prevent a clean end-to-end reboot result in this December 8 run. The [December 9 follow-up](android-reboot-2026-12-09.md) subsequently completes that check; the original limit remains explicit in the detailed report.
 
 Both final preview APKs pass package/signature/privacy, ZIP and ELF 16 KiB alignment checks. ARM64: **72,938,240 bytes**, SHA-256 `6bca904e5a3bb584c740c85d6c08abab97024c97fd917fdd0ea162054a971c2b`; x86_64: **73,498,015 bytes**, SHA-256 `02ae8591d131a599c741babb39683826ed632cdc79166e5ccfeec18bda9563cf`. The detailed functional run precedes a final correction to the backup minimum-version wording; the final APK's native libraries are byte-identical and its in-place update, complete record retention and visible corrected wording pass. [Artifact provenance](android-upgrade-reminders-2026-12-08.md#results) separates these runs. Physical-phone delivery, OEM battery behavior, hardware biometrics and native iOS remain separate. Clover's 0.35.0 feedback is pending. No new store build or Play upload is included.
 

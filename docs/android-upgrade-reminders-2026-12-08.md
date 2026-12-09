@@ -2,6 +2,8 @@
 
 **Preview 0.35.1 / build 44 / journal format 12 unchanged.** This milestone checks Android upgrades and reminders while Clover's physical-phone feedback on 0.35.0 is pending. The owner explicitly deferred a store build. No AAB, Play upload or visual redesign is included.
 
+**December 9 follow-up:** the [stabilized-emulator reboot check](android-reboot-2026-12-09.md) closes the end-to-end reboot gap recorded below using the unchanged final 0.35.1 APK. Two consecutive reboots, alarm restoration before app launch, actual subsequent delivery, passphrase-gated notification routing and complete record retention pass. The failed December 8 attempts remain documented as historical evidence; physical-phone validation is still separate.
+
 ## Time-zone correction
 
 The installed 0.35.0 preview reproduced a three-hour scheduling error after changing the emulator from New York to Los Angeles while the process remained alive. Unlocking preserved the old native trigger times even though the journal's local reminder time was unchanged. Restarting the process was not an adequate implementation of the existing “unlock after travel” guidance.
